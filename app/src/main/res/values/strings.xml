@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Money Manager</string>
+    <string name="tab_txns">Money</string>
+    <string name="tab_loans">Loans</string>
+    <string name="tab_review">Review</string>
+    <string name="tab_send">Send SMS</string>
+    <string name="add_loan">+ Add loan (money I lent)</string>
+    <string name="hint_phone">Phone number (01XXXXXXXXX)</string>
+    <string name="hint_message">Message</string>
+    <string name="send_sms">Send SMS</string>
+    <string name="hint_name">Name</string>
+    <string name="hint_email">Email (optional)</string>
+    <string name="hint_amount">Amount (Tk)</string>
+    <string name="hint_note">Note (optional)</string>
+    <string name="hint_my_name">Your name</string>
+    <string name="hint_my_bkash">Your bKash number</string>
+    <string name="hint_template">Reminder message</string>
+    <string name="template_help">Placeholders: {name} {due_amount} {total} {due_date} {my_bkash} {my_name}</string>
+</resources>

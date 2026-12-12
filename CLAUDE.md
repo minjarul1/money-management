@@ -1,0 +1,44 @@
+# Money Manager — project rules
+
+Read this file and `docs/ROADMAP.md` at the start of every session. The roadmap's
+**"Where we left off"** section says what to do next.
+
+## What this is
+A lightweight Android app (personal use, sideloaded APK) that:
+1. Reads SMS from the SIM and turns bKash / Nagad / Rocket / bank messages into transactions automatically.
+2. Tracks money lent to people (loans) and repayments.
+3. Sends polite loan reminders by SMS from the SIM (and email via the mail app).
+A web app and sync come later (see roadmap) — do not add them to the Android app early.
+
+## Tech rules (keep it lightweight)
+- Kotlin, native Android, **no third-party libraries** and no AndroidX unless there is a clear, written reason in the roadmap.
+  - UI: framework `Activity` + XML layouts + framework widgets (`ListView`, `AlertDialog`).
+  - Storage: `SQLiteOpenHelper` (`data/Db.kt`). Schema changes = bump the version and add a migration in `onUpgrade`; never drop user data.
+  - Scheduling: `AlarmManager` (`reminder/ReminderScheduler.kt`), not WorkManager.
+- minSdk 26, target the latest stable SDK. Release APK should stay under ~2 MB.
+- Build: Android Gradle Plugin 9.x with built-in Kotlin (do not add the `kotlin-android` plugin), Gradle wrapper, JDK 17+.
+- Package: `com.moneymanager.app`. Folders: `data/` (DB, prefs), `sms/` (read, parse, send), `reminder/`, `ui/`, `util/`.
+
+## Privacy & safety rules
+- All data stays on the phone. The app has **no INTERNET permission**; adding one needs an explicit decision recorded in the roadmap.
+- `allowBackup=false`. Never log SMS bodies, balances or phone numbers to Logcat.
+- **Never commit real SMS, real phone numbers, account numbers or names.** Test samples must be anonymised (use 017XXXXXXXX-style fake numbers like 01711000000).
+- Only trust money SMS from known senders (alphanumeric IDs such as `bKash`, `NAGAD`, bank names, or Rocket's `16216`). Messages from ordinary phone numbers are never treated as transactions (anti-spoofing).
+
+## SMS parsing rules
+- `sms/SmsParser.kt` is pure Kotlin (no Android imports) so it is unit-testable.
+- Every new message format needs: a sample in `docs/sms-formats.md` + a test in `app/src/test/.../SmsParserTest.kt`.
+- Unrecognised money SMS go to the **Review** tab (`unknown_sms` table), never silently dropped.
+- De-duplicate by `(source, TrxID)` and by `sender|body`.
+
+## Reminder rules
+- At most **one reminder per loan per day**. Stop automatically when the loan is paid or reminders are off.
+- Default schedule: 3 days before due, on the due date, then every 7 days while overdue.
+- Daily run at 10:00 (no messages at night). Every send is written to `reminder_log`.
+- Tone must be polite; the template is editable in Settings.
+
+## Workflow rules
+- Small, focused commits with clear messages; push to GitHub (`origin`, branch `main`) at the end of each work session.
+- Before ending a session, update `docs/ROADMAP.md`: tick finished items and rewrite **"Where we left off"** (what was done, what's next, any blockers).
+- Run unit tests (`gradlew test`) before committing parser or reminder changes.
+- Android Studio / SDK are not required to read the code, but building needs the Android SDK (see README).

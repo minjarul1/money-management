@@ -4,9 +4,11 @@
 - **2026-12-12:** Project created. Rules (`CLAUDE.md`), roadmap and the first version of the Android app are written:
   SMS reading (live + 6‑month inbox import), bKash/Nagad/Rocket/bank parser, transactions list, loans,
   repayments, automatic daily SMS reminders, manual SMS sending, Review tab, Settings.
-- **Next:** install Android SDK + Gradle, build the APK, run the unit tests, install on the phone and test
-  with real SMS. Then collect anonymised SMS samples for every bank/wallet used and tune the parser.
-- **Blockers:** Android SDK not installed on the dev PC yet.
+- **2026-12-12 (later):** Android SDK installed at `E:\Android\sdk` (platform 36, build-tools 36/37), Gradle 9.9.4
+  wrapper added. `gradlew test assembleDebug` passes: 14 unit tests green, debug APK 913 KB, release (unsigned) 57 KB.
+- **Next:** install `app/build/outputs/apk/debug/app-debug.apk` on the phone, test with real SMS, then collect
+  anonymised SMS samples for every bank/wallet used and tune the parser. Add a release signing key later.
+- **Blockers:** none. (Real SMS formats are still assumptions until tested on the phone.)
 
 ## Phase 1 — Lightweight Android app (v0.1)
 - [x] Project rules and structure
@@ -20,7 +22,8 @@
 - [x] Manual reminder by SMS, reminder by email (opens mail app)
 - [x] Send any SMS from the app
 - [x] Settings: your name, your bKash number, reminder template
-- [ ] First successful build + install on phone
+- [x] First successful build (tests pass)
+- [ ] Install on phone
 - [ ] Test with real SMS, fix parser rules (add samples to `docs/sms-formats.md`)
 
 ## Phase 2 — Smarter

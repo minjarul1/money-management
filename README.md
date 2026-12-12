@@ -10,10 +10,10 @@ See `CLAUDE.md` for project rules and `docs/ROADMAP.md` for progress and next st
 
 ## Build
 
-Requirements: JDK 17+, Android SDK (platform + build-tools), Gradle 9.x (or open the folder in Android Studio).
+Requirements: JDK 17+ and the Android SDK (platform 36 + build-tools). Create `local.properties`
+with the SDK path (not committed), e.g. `sdk.dir=E\:\\Android\\sdk`. Gradle comes with the wrapper.
 
 ```sh
-gradle wrapper        # first time only, creates gradlew
 ./gradlew test        # unit tests (SMS parser, reminder rules)
 ./gradlew assembleDebug
 # APK: app/build/outputs/apk/debug/app-debug.apk

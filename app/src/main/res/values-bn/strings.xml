@@ -340,7 +340,7 @@
     <string name="mode_offline">অফলাইন</string>
     <string name="mode_online">অনলাইন</string>
     <string name="mode_offline_desc">সব কিছু এই ফোনেই থাকবে। অ্যাকাউন্ট বা ইন্টারনেট লাগবে না। চাইলে ফাইলে ব্যাকআপ রাখুন।</string>
-    <string name="mode_online_desc">ইমেইলে পাঠানো কোড দিয়ে সাইন ইন করুন। আপনার বেছে নেওয়া সার্ভারে হিসাব সিঙ্ক হবে, আর ওয়েবেও দেখতে পারবেন।</string>
+    <string name="mode_online_desc">ইমেইলে পাঠানো কোড দিয়ে সাইন ইন করুন। আপনার তথ্য ফ্রি Money Manager সার্ভারে, অথবা আপনার নিজের চালানো সার্ভারে সিঙ্ক হবে, আর ওয়েবেও দেখতে পারবেন।</string>
     <string name="mode_go_offline">অফলাইনে যান</string>
     <string name="mode_go_offline_confirm">অফলাইনে যাবেন? সাইন আউট হবে আর সিঙ্ক বন্ধ হবে। এই ফোনের সব হিসাব থাকবে।</string>
     <string name="mode_now_offline">অফলাইন: এখন কিছুই এই ফোনের বাইরে যাবে না</string>
@@ -454,4 +454,11 @@
     <string name="bg_appinfo_btn">অ্যাপ ইনফো খুলুন</string>
     <string name="bg_done">করেছি</string>
     <string name="bg_later">পরে</string>
+
+    <!-- সাইন-ইন: ফ্রি সার্ভার বা নিজের সার্ভার -->
+    <string name="login_where">অ্যাকাউন্ট কোথায় রাখবেন</string>
+    <string name="login_where_free">ফ্রি সার্ভার</string>
+    <string name="login_where_own">নিজের সার্ভার</string>
+    <string name="login_where_free_note">কিছু সেট করতে হবে না: শুধু আপনার ইমেইল। আপনার তথ্য অ্যাপ নির্মাতার চালানো Money Manager সার্ভারে থাকবে; তিনি এটি দেখভাল করেন, তবে প্রযুক্তিগতভাবে দেখতে পারেন। সেটিংস থেকে যেকোনো সময় অ্যাকাউন্ট মুছে ফেলতে পারবেন।</string>
+    <string name="login_where_own_note">আপনার তথ্য আপনার নিজের চালানো সার্ভারে থাকবে (বাসার পিসি, VPS, Oracle ফ্রি)। সেটআপ গাইড প্রজেক্টের docs/HOSTING.md-এ আছে।</string>
 </resources>

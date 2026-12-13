@@ -54,6 +54,34 @@
                 android:text="@string/login_lead"
                 android:textSize="14sp" />
 
+            <!-- Where the account lives: the app's free server or your own (hidden when the build has no free server). -->
+            <LinearLayout
+                android:id="@+id/whereBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="18dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/FieldLabel"
+                    android:text="@string/login_where" />
+
+                <RadioGroup
+                    android:id="@+id/loginWhere"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+
+                <TextView
+                    android:id="@+id/loginWhereNote"
+                    style="@style/T.Meta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
             <RadioGroup
                 android:id="@+id/loginMethod"
                 android:layout_width="match_parent"

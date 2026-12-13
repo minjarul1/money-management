@@ -80,8 +80,30 @@ class LoginActivity : BaseActivity() {
             Account.setMode(this, Account.OFFLINE)
             openApp()
         }
+        setupWhere()
         showServer()
         checkServer()
+    }
+
+    /** Free server or your own: shown only when this build has a free server. */
+    private fun setupWhere() {
+        if (Account.builtIn(this).isBlank()) return
+        findViewById<View>(R.id.whereBox).visibility = View.VISIBLE
+        val note = findViewById<TextView>(R.id.loginWhereNote)
+        fun showNote() = note.setText(if (Account.usesOwn(this)) R.string.login_where_own_note else R.string.login_where_free_note)
+        showNote()
+        Segs.fill(
+            findViewById(R.id.loginWhere),
+            listOf(getString(R.string.login_where_free), getString(R.string.login_where_own)),
+            if (Account.usesOwn(this)) 1 else 0,
+        ) { i ->
+            val own = i == 1
+            Account.setUsesOwn(this, own)
+            showNote()
+            showServer()
+            message("")
+            if (own && Account.ownServer(this).isBlank()) askServer(null) else checkServer()
+        }
     }
 
     override fun onDestroy() {
@@ -93,8 +115,10 @@ class LoginActivity : BaseActivity() {
 
     private fun showServer() {
         val s = Account.server(this)
-        findViewById<TextView>(R.id.loginServer).text =
-            if (s.isBlank()) getString(R.string.login_server_none) else getString(R.string.login_server, s)
+        val label = findViewById<TextView>(R.id.loginServer)
+        // On the free server there is nothing to set: hide the address line.
+        label.visibility = if (Account.usesOwn(this)) View.VISIBLE else View.GONE
+        label.text = if (s.isBlank()) getString(R.string.login_server_none) else getString(R.string.login_server, s)
     }
 
     /** Asks the server what it supports (phone login is optional). */
@@ -128,7 +152,7 @@ class LoginActivity : BaseActivity() {
     private fun askServer(then: (() -> Unit)?) {
         val pad = (20 * resources.displayMetrics.density).toInt()
         val input = EditText(this).apply {
-            setText(Account.server(this@LoginActivity))
+            setText(Account.ownServer(this@LoginActivity))
             hint = "https://money.example.com"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine()
@@ -146,6 +170,7 @@ class LoginActivity : BaseActivity() {
                 background({ Api.health(url) }) { h ->
                     if (h == null) return@background
                     Account.setServer(this, url)
+                    if (Account.builtIn(this).isNotBlank()) Account.setUsesOwn(this, true)
                     showServer()
                     setPhoneEnabled(h.optJSONObject("login")?.optBoolean("phone") == true)
                     message(getString(R.string.login_server_ok, h.optString("name")))

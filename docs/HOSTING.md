@@ -181,12 +181,23 @@ The **Phone** tab appears in the app and on the website only when this is set.
 
 1. Install the app (see the README), open it, and choose **Online**
    (already using it offline? **Settings › Offline or online › Online**).
-2. Tap the **Server** line at the bottom and type your address, for example `https://mymoney.duckdns.org`.
+2. If the app shows *Free server / My own server*, pick **My own server**. Tap the **Server** line at the
+   bottom and type your address, for example `https://mymoney.duckdns.org`.
 3. Type your email, tap **Send code**, type the 6-digit code from the email. Your data syncs straight away.
 4. Open the same address on a computer to see the dashboard (sign in the same way).
 
-To give the app to others with your server already filled in, build it with
+### Offer your server as the app's "Free server"
+
+Build the app with your address:
 `./gradlew assembleRelease -PonlineServer=https://mymoney.duckdns.org`.
+The sign-in screen then offers two choices: **Free server** (yours, nothing to type: people just enter
+their email) and **My own server** (for people who self-host). Without `-PonlineServer` only *My own
+server* is offered. Before opening your server to others:
+- use HTTPS (a domain + Caddy, section 1), set up email codes (Gmail app password, below) and keep the
+  default rate limits;
+- remember you hold their money data: keep backups, keep the server updated, and tell them (the app
+  already says the server's maker could see the data, and that they can delete their account);
+- Gmail sends about 500 emails a day; for many users use a mail provider's SMTP instead.
 
 ## Security checklist
 

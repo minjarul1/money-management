@@ -7,8 +7,23 @@ import com.moneymanager.app.R
 object Account {
     private fun sp(ctx: Context) = ctx.getSharedPreferences("account", Context.MODE_PRIVATE)
 
-    fun server(ctx: Context): String =
-        sp(ctx).getString("server", null)?.takeIf { it.isNotBlank() } ?: ctx.getString(R.string.default_server)
+    /** The free server built into this copy of the app ("" if the build has none). */
+    fun builtIn(ctx: Context): String = normalize(ctx.getString(R.string.default_server))
+
+    /** The person's own (self-hosted) server address, if they set one. */
+    fun ownServer(ctx: Context): String = sp(ctx).getString("server", null)?.takeIf { it.isNotBlank() } ?: ""
+
+    /** True = use [ownServer]; false = the built-in free server. Older installs that set a server keep it. */
+    fun usesOwn(ctx: Context): Boolean {
+        if (builtIn(ctx).isBlank()) return true
+        val chosen = sp(ctx).getString("server_kind", null)
+        return if (chosen != null) chosen == "own" else ownServer(ctx).let { it.isNotBlank() && it != builtIn(ctx) }
+    }
+
+    fun setUsesOwn(ctx: Context, own: Boolean) = sp(ctx).edit().putString("server_kind", if (own) "own" else "builtin").apply()
+
+    /** The server this phone talks to in Online mode. */
+    fun server(ctx: Context): String = if (usesOwn(ctx)) ownServer(ctx) else builtIn(ctx)
 
     fun setServer(ctx: Context, url: String) = sp(ctx).edit().putString("server", normalize(url)).apply()
 

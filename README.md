@@ -42,7 +42,11 @@ When the app first opens it asks how you want to use it. You can switch any time
 3. Allow **SMS** and **Notifications**. On Android 13+ you may also need *App info › ⋮ › Allow restricted settings*
    before SMS access can be turned on.
 4. To pick which SIM sends reminders, open *Settings › SMS SIM* (asks for the phone permission, used only to list SIMs).
-5. On Xiaomi, Oppo, Vivo, Realme, Infinix and similar phones set *Battery › No restrictions* for the app so reminders run on time.
+5. On Xiaomi, Oppo, Vivo, Realme, Infinix and similar phones allow the app to run in the background so new
+   SMS and reminders arrive on time: the app shows a notification for this, or use
+   *Settings › Bank SMS › Background permission* (battery: no restrictions + auto-start).
+6. Choose **Offline** (nothing to set up) or **Online** (sign in with your email code; use your own
+   server, see [docs/HOSTING.md](docs/HOSTING.md), or the free server if your copy has one).
 
 ## Host your own server (for Online mode)
 

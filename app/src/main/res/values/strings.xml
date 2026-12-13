@@ -357,7 +357,7 @@
     <string name="mode_offline">Offline</string>
     <string name="mode_online">Online</string>
     <string name="mode_offline_desc">Everything stays on this phone. No account, no internet. Back up to a file when you want.</string>
-    <string name="mode_online_desc">Sign in with a code sent to your email. Your data is synced to a server you choose, and you can see it on the web.</string>
+    <string name="mode_online_desc">Sign in with a code sent to your email. Your data is synced to the free Money Manager server, or to one you run yourself, and you can see it on the web.</string>
     <string name="mode_go_offline">Go offline</string>
     <string name="mode_go_offline_confirm">Switch to offline? You will be signed out and syncing stops. Everything on this phone is kept.</string>
     <string name="mode_now_offline">Offline: nothing leaves this phone now</string>
@@ -471,4 +471,11 @@
     <string name="bg_appinfo_btn">Open app info</string>
     <string name="bg_done">I\'ve done it</string>
     <string name="bg_later">Later</string>
+
+    <!-- Sign-in: free server or your own -->
+    <string name="login_where">Where to keep your account</string>
+    <string name="login_where_free">Free server</string>
+    <string name="login_where_own">My own server</string>
+    <string name="login_where_free_note">Nothing to set up: just your email. Your data is kept on the Money Manager server run by the app\'s maker, who looks after it but could technically see it. You can delete your account any time in Settings.</string>
+    <string name="login_where_own_note">Your data stays on a server you run (home PC, VPS, Oracle free tier). The setup guide is in the project\'s docs/HOSTING.md.</string>
 </resources>

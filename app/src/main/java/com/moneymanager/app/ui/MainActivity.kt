@@ -110,7 +110,10 @@ class MainActivity : BaseActivity() {
     // ---------- permissions ----------
 
     private fun askPermissions() {
-        val wanted = mutableListOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS)
+        val wanted = mutableListOf(
+            Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS,
+            Manifest.permission.READ_PHONE_STATE, // only to send from the SIM you choose
+        )
         if (Build.VERSION.SDK_INT >= 33) wanted += Manifest.permission.POST_NOTIFICATIONS
         val missing = wanted.filterNot { has(it) }
         if (missing.isEmpty()) firstImport() else requestPermissions(missing.toTypedArray(), REQ_PERMS)
@@ -118,7 +121,7 @@ class MainActivity : BaseActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_PERMS) firstImport()
+        if (requestCode == REQ_PERMS) { firstImport(); if (tab == Tab.SEND) bindSendSims() }
         if (requestCode == REQ_PHONE) bindSendSims()
     }
 
@@ -275,8 +278,8 @@ class MainActivity : BaseActivity() {
 
     // ---------- send tab ----------
 
-    /** SIM for the next SMS on the Send tab (starts as the SIM chosen in Settings). */
-    private var sendSubId: Int? = null
+    /** SIM slot for the next SMS on the Send tab (starts as the SIM chosen in Settings). */
+    private var sendSlot: Int? = null
 
     private fun showSend() {
         header(getString(R.string.h_send), null, getString(R.string.h_send_sub), null)
@@ -285,10 +288,10 @@ class MainActivity : BaseActivity() {
     }
 
     private fun bindSendSims() {
-        val chosen = sendSubId ?: Prefs.simId(this)
+        val chosen = sendSlot ?: Prefs.simSlot(this)
         Segs.sims(this, findViewById(R.id.sendSims), chosen,
             askPermission = { requestPermissions(arrayOf(Manifest.permission.READ_PHONE_STATE), REQ_PHONE) },
-        ) { subId -> sendSubId = subId }
+        ) { slot -> sendSlot = slot }
     }
 
     private fun setupSend() {
@@ -311,12 +314,15 @@ class MainActivity : BaseActivity() {
             when {
                 to.isEmpty() -> { phone.error = getString(R.string.err_phone); phone.requestFocus(); Motion.shake(phone) }
                 msg.isEmpty() -> { text.error = getString(R.string.err_message); text.requestFocus(); Motion.shake(text) }
-                else -> confirm(getString(R.string.confirm_send, to), getString(R.string.send_sms)) {
-                    if (SmsSender.send(this, to, msg, subId = sendSubId ?: Prefs.simId(this))) {
-                        toast(getString(R.string.sms_sent))
-                        text.setText("")
-                    } else {
-                        toast(getString(R.string.sms_failed))
+                else -> {
+                    val slot = sendSlot ?: Prefs.simSlot(this)
+                    confirm(getString(R.string.confirm_send_sim, to, simName(slot)), getString(R.string.send_sms)) {
+                        if (SmsSender.send(this, to, msg, slot = slot)) {
+                            toast(getString(R.string.sms_sent))
+                            text.setText("")
+                        } else {
+                            toast(getString(R.string.sms_failed))
+                        }
                     }
                 }
             }

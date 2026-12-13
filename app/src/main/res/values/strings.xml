@@ -154,7 +154,6 @@
     <string name="repay_label">Amount received</string>
     <string name="full_amount">Full amount, %1$s</string>
     <string name="repay_saved">Repayment saved</string>
-    <string name="send_to">Send to %1$s?</string>
     <string name="reminder_sent">Reminder sent</string>
     <string name="email_subject">Payment reminder</string>
     <string name="no_email_app">No email app found</string>
@@ -178,7 +177,6 @@
     <string name="sms_count">%1$d SMS, %2$d characters left</string>
     <string name="err_phone">Enter a mobile number</string>
     <string name="err_message">Write a message</string>
-    <string name="confirm_send">Send this SMS to %1$s?</string>
     <string name="sms_sent">SMS sent</string>
     <string name="sms_failed">SMS not sent. Check the SMS permission and your SIM balance.</string>
 
@@ -192,10 +190,6 @@
     <string name="hint_template">Message text</string>
     <string name="template_help">These words are filled in for each person: {name} {due_amount} {total} {due_date} {my_bkash} {my_name}</string>
     <string name="reset_message">Use the default message</string>
-    <string name="label_sim">Send reminders and SMS from</string>
-    <string name="sim_help">Reminders and SMS from this app use this SIM.</string>
-    <string name="sim_only_one">Only one SIM found.</string>
-    <string name="sim_need_permission">Tap "Show my SIM cards" and allow the phone permission. It is only used to list your SIMs.</string>
     <string name="save">Save</string>
     <string name="saved">Saved</string>
     <string name="remind_now">Send today\'s reminders now</string>
@@ -242,6 +236,16 @@
     <string name="reminder_time_clamped">Reminders only go out in the daytime, so the time was set to %1$s</string>
     <string name="label_preview">What they will receive</string>
     <string name="autosave_note">Changes are saved automatically.</string>
-    <string name="sim_show">Show my SIM cards</string>
     <string name="sim_default_short">Phone\ndefault</string>
+    <string name="sec_sim">SMS SIM</string>
+    <string name="sim_default_name">your phone\'s default SIM</string>
+    <string name="sim_saved">SMS and reminders will go from %1$s</string>
+    <string name="sim_saved_default">SMS and reminders will go from your phone\'s default SIM</string>
+    <string name="sim_slot_empty">There is no SIM card in slot %1$d right now, so the default SIM is used.</string>
+    <string name="sim_help_chosen">SMS and reminders from this app go from %1$s.</string>
+    <string name="confirm_send_sim">Send this SMS to %1$s from %2$s?</string>
+    <string name="send_to_sim">Send to %1$s from %2$s?</string>
+    <string name="sim_need_permission">Allow the phone permission so the app can send from this SIM. It is only used to see your SIM cards.</string>
+    <string name="sim_help">Right now SMS and reminders go from your phone\'s default SIM. Tap SIM 1 or SIM 2 to choose.</string>
+    <string name="label_sim">Send SMS and reminders from</string>
 </resources>

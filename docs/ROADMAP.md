@@ -1,6 +1,12 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-13 (v0.3.1, installed):** SIM choice really fixed. Cause: the app never had READ_PHONE_STATE,
+  so it could not see the SIMs and always used the default SMS SIM (on the test phone: SIM 1 Teletalk,
+  SIM 2 Airtel, default = SIM 2). Now: "SMS SIM" is the first Settings section; SIM 1 / SIM 2 buttons show
+  without any permission (slot count from TelephonyManager), the permission is asked on app start and when
+  a SIM is tapped; choice is stored by slot (`Prefs.simSlot`), confirmations name the SIM.
+  **Next:** on the phone, allow the phone permission, pick SIM 1, send a test SMS and confirm it leaves from Teletalk.
 - **2026-12-13 (v0.3.0, installed on the phone over USB):** fixes and polish after the first real use.
   - The app was blocked by Play Protect when installed from the file; installing with `adb install -r` works.
   - SIM choice fixed: big SIM buttons in Settings (saved at once) and on the Send tab (per message).

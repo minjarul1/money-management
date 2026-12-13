@@ -124,19 +124,28 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun loadSims() {
-        val help = findViewById<TextView>(R.id.setSimHelp)
-        Segs.sims(this, findViewById<RadioGroup>(R.id.setSims), Prefs.simId(this),
+        Segs.sims(this, findViewById<RadioGroup>(R.id.setSims), Prefs.simSlot(this),
             askPermission = { requestPermissions(arrayOf(Manifest.permission.READ_PHONE_STATE), REQ_PHONE) },
-        ) { subId ->
-            Prefs.setSimId(this, subId)
-            toast(getString(R.string.saved))
+        ) { slot ->
+            Prefs.setSimSlot(this, slot)
+            if (slot == 0 || Sims.canList(this)) {
+                toast(Sims.describe(this, slot)?.let { getString(R.string.sim_saved, it) } ?: getString(R.string.sim_saved_default))
+            }
+            updateSimHelp()
         }
+        updateSimHelp()
+    }
+
+    private fun updateSimHelp() {
+        val help = findViewById<TextView>(R.id.setSimHelp)
+        val slot = Prefs.simSlot(this)
         help.text = when {
-            !Sims.canList(this) -> getString(R.string.sim_need_permission)
-            Sims.list(this).size <= 1 -> getString(R.string.sim_only_one)
+            slot > 0 && !Sims.canList(this) -> getString(R.string.sim_need_permission)
+            slot > 0 && Sims.inSlot(this, slot) == null -> getString(R.string.sim_slot_empty, slot)
+            slot > 0 -> getString(R.string.sim_help_chosen, Sims.describe(this, slot))
             else -> getString(R.string.sim_help)
         }
-        help.visibility = View.VISIBLE
+        help.setTextColor(getColor(if (slot > 0 && Sims.inSlot(this, slot) == null) R.color.money_out else R.color.text_soft))
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

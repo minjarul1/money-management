@@ -34,18 +34,20 @@ object Segs {
     }
 
     /**
-     * SIM choice: "Phone default" plus one button per SIM card. Without the phone permission it shows
-     * a single button that asks for it ([askPermission]). [onPick] gets a subscription id, or -1 for default.
+     * SIM choice: "Phone default", "SIM 1", "SIM 2" (one button per slot; shown without any permission,
+     * carrier names appear once allowed). [onPick] gets the slot: 0 = default, 1 = SIM 1, 2 = SIM 2.
+     * Picking a SIM without the phone permission calls [askPermission]; the pick is still passed on.
      */
-    fun sims(a: BaseActivity, group: RadioGroup, selectedSubId: Int, askPermission: () -> Unit, onPick: (Int) -> Unit) {
-        if (!Sims.canList(a)) {
-            fill(group, listOf(a.getString(R.string.sim_show)), -1) { askPermission() }
-            return
+    fun sims(a: BaseActivity, group: RadioGroup, selectedSlot: Int, askPermission: () -> Unit, onPick: (Int) -> Unit) {
+        val known = Sims.list(a)
+        val slots = maxOf(Sims.slotCount(a), known.maxOfOrNull { it.slot } ?: 0)
+        val labels = listOf(a.getString(R.string.sim_default_short)) + (1..slots).map { slot ->
+            val carrier = known.firstOrNull { it.slot == slot }?.carrier.orEmpty()
+            "SIM $slot" + if (carrier.isNotBlank()) "\n$carrier" else ""
         }
-        val sims = Sims.list(a)
-        val labels = listOf(a.getString(R.string.sim_default_short)) +
-            sims.map { s -> "SIM ${s.slot}" + if (s.carrier.isNotBlank()) "\n${s.carrier}" else "" }
-        val selected = sims.indexOfFirst { it.subId == selectedSubId } + 1
-        fill(group, labels, selected) { i -> onPick(if (i == 0) -1 else sims[i - 1].subId) }
+        fill(group, labels, selectedSlot.coerceIn(0, slots)) { slot ->
+            onPick(slot)
+            if (slot > 0 && !Sims.canList(a)) askPermission()
+        }
     }
 }

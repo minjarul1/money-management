@@ -30,9 +30,12 @@ object Prefs {
     fun lang(ctx: Context): String = sp(ctx).getString("lang", "") ?: ""
     fun setLang(ctx: Context, lang: String) = sp(ctx).edit().putString("lang", lang).apply()
 
-    /** SIM (subscription id) used to send SMS; -1 = the phone's default SIM. */
-    fun simId(ctx: Context): Int = sp(ctx).getInt("sim_id", -1)
-    fun setSimId(ctx: Context, id: Int) = sp(ctx).edit().putInt("sim_id", id).apply()
+    /**
+     * SIM slot used to send SMS and reminders: 1 = SIM 1, 2 = SIM 2, 0 = the phone's default SMS SIM.
+     * Stored by slot (not subscription id) so it survives swapping a card.
+     */
+    fun simSlot(ctx: Context): Int = sp(ctx).getInt("sim_slot", 0)
+    fun setSimSlot(ctx: Context, slot: Int) = sp(ctx).edit().putInt("sim_slot", slot).apply()
 
     /** "" = follow the phone, "light", "dark". */
     fun theme(ctx: Context): String = sp(ctx).getString("theme", "") ?: ""

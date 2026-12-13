@@ -60,7 +60,21 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <TextView style="@style/T.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:text="@string/sec_appearance" android:textSize="18sp" />
+            <TextView style="@style/T.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sec_sim" android:textSize="18sp" />
+            <TextView style="@style/FieldLabel" android:text="@string/label_sim" />
+            <RadioGroup
+                android:id="@+id/setSims"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+            <TextView
+                android:id="@+id/setSimHelp"
+                style="@style/T.Meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" />
+
+            <TextView style="@style/T.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:text="@string/sec_appearance" android:textSize="18sp" />
 
             <TextView style="@style/FieldLabel" android:text="@string/label_theme" />
             <RadioGroup
@@ -94,19 +108,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="@string/reminder_time_help" />
-
-            <TextView style="@style/FieldLabel" android:layout_marginTop="18dp" android:text="@string/label_sim" />
-            <RadioGroup
-                android:id="@+id/setSims"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal" />
-            <TextView
-                android:id="@+id/setSimHelp"
-                style="@style/T.Meta"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp" />
 
             <TextView style="@style/FieldLabel" android:layout_marginTop="18dp" android:text="@string/hint_template" />
             <EditText

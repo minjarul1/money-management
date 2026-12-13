@@ -167,7 +167,7 @@ class LoanActivity : BaseActivity() {
     private fun smsReminder() {
         val text = Prefs.reminderText(this, loan)
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.send_to, loan.phone))
+            .setTitle(getString(R.string.send_to_sim, loan.phone, simName(Prefs.simSlot(this))))
             .setMessage(text)
             .setPositiveButton(R.string.send_sms) { _, _ ->
                 val ok = ReminderEngine.sendSms(this, loan, text)

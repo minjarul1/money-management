@@ -166,6 +166,10 @@ abstract class BaseActivity : Activity() {
         }.start()
     }
 
+    /** "SIM 1 (Teletalk)" or "your default SIM", for confirmations. */
+    fun simName(slot: Int): String =
+        com.moneymanager.app.sms.Sims.describe(this, slot) ?: getString(R.string.sim_default_name)
+
     fun confirm(message: String, yes: String = getString(R.string.yes), onYes: () -> Unit) {
         AlertDialog.Builder(this)
             .setMessage(message)

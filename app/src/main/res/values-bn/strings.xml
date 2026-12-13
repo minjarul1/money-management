@@ -145,7 +145,6 @@
     <string name="repay_label">কত টাকা পেলেন</string>
     <string name="full_amount">পুরো টাকা, %1$s</string>
     <string name="repay_saved">ফেরত লেখা হয়েছে</string>
-    <string name="send_to">%1$s-এ পাঠাবেন?</string>
     <string name="reminder_sent">রিমাইন্ডার পাঠানো হয়েছে</string>
     <string name="email_subject">টাকা ফেরতের রিমাইন্ডার</string>
     <string name="no_email_app">কোনো ইমেইল অ্যাপ পাওয়া যায়নি</string>
@@ -167,7 +166,6 @@
     <string name="sms_count">%1$dটি এসএমএস, আরো %2$d অক্ষর লেখা যাবে</string>
     <string name="err_phone">মোবাইল নম্বর লিখুন</string>
     <string name="err_message">মেসেজ লিখুন</string>
-    <string name="confirm_send">%1$s-এ এই এসএমএস পাঠাবেন?</string>
     <string name="sms_sent">এসএমএস পাঠানো হয়েছে</string>
     <string name="sms_failed">এসএমএস যায়নি। এসএমএস পারমিশন ও সিমের ব্যালেন্স দেখুন।</string>
 
@@ -180,10 +178,6 @@
     <string name="hint_template">মেসেজের লেখা</string>
     <string name="template_help">প্রত্যেকের জন্য এই শব্দগুলো বদলে যাবে: {name} {due_amount} {total} {due_date} {my_bkash} {my_name}</string>
     <string name="reset_message">ডিফল্ট মেসেজ ব্যবহার করুন</string>
-    <string name="label_sim">কোন সিম থেকে এসএমএস যাবে</string>
-    <string name="sim_help">এই অ্যাপের রিমাইন্ডার ও এসএমএস এই সিম থেকে যাবে।</string>
-    <string name="sim_only_one">একটিমাত্র সিম পাওয়া গেছে।</string>
-    <string name="sim_need_permission">“আমার সিম কার্ড দেখাও” চেপে ফোন পারমিশন দিন। এটা শুধু সিমের তালিকা দেখাতে লাগে।</string>
     <string name="save">রাখুন</string>
     <string name="saved">রাখা হয়েছে</string>
     <string name="remind_now">আজকের রিমাইন্ডার এখনই পাঠান</string>
@@ -228,6 +222,16 @@
     <string name="reminder_time_clamped">রিমাইন্ডার শুধু দিনের বেলায় যায়, তাই সময় %1$s রাখা হলো</string>
     <string name="label_preview">তারা যা পাবে</string>
     <string name="autosave_note">পরিবর্তন নিজে থেকেই রাখা হয়।</string>
-    <string name="sim_show">আমার সিম কার্ড দেখাও</string>
     <string name="sim_default_short">ফোনের\nডিফল্ট</string>
+    <string name="sec_sim">এসএমএস সিম</string>
+    <string name="sim_default_name">ফোনের ডিফল্ট সিম</string>
+    <string name="sim_saved">এসএমএস ও রিমাইন্ডার যাবে %1$s থেকে</string>
+    <string name="sim_saved_default">এসএমএস ও রিমাইন্ডার যাবে ফোনের ডিফল্ট সিম থেকে</string>
+    <string name="sim_slot_empty">%1$d নম্বর স্লটে এখন কোনো সিম নেই, তাই ডিফল্ট সিম ব্যবহার হবে।</string>
+    <string name="sim_help_chosen">এই অ্যাপের এসএমএস ও রিমাইন্ডার যাবে %1$s থেকে।</string>
+    <string name="confirm_send_sim">%2$s থেকে %1$s-এ এই এসএমএস পাঠাবেন?</string>
+    <string name="send_to_sim">%2$s থেকে %1$s-এ পাঠাবেন?</string>
+    <string name="sim_need_permission">এই সিম থেকে পাঠাতে ফোন পারমিশন দিন। এটা শুধু সিম কার্ড দেখতে লাগে।</string>
+    <string name="sim_help">এখন এসএমএস ও রিমাইন্ডার ফোনের ডিফল্ট সিম থেকে যায়। বদলাতে SIM 1 বা SIM 2 চাপুন।</string>
+    <string name="label_sim">এসএমএস ও রিমাইন্ডার কোন সিম থেকে যাবে</string>
 </resources>

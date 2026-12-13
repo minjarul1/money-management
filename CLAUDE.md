@@ -13,6 +13,9 @@ A web app and sync come later (see roadmap) — do not add them to the Android a
 ## Tech rules (keep it lightweight)
 - Kotlin, native Android, **no third-party libraries** and no AndroidX unless there is a clear, written reason in the roadmap.
   - UI: framework `Activity` + XML layouts + framework widgets (`ListView`, `AlertDialog`).
+    Design system lives in `res/values/{colors,styles}.xml` (+ `values-night`); use its colours and styles
+    (`Field`, `Btn.*`, `T.*`) rather than hard-coded values. All user-visible text goes in `strings.xml`
+    with a Bangla copy in `values-bn/strings.xml`.
   - Storage: `SQLiteOpenHelper` (`data/Db.kt`). Schema changes = bump the version and add a migration in `onUpgrade`; never drop user data.
   - Scheduling: `AlarmManager` (`reminder/ReminderScheduler.kt`), not WorkManager.
 - minSdk 26, target the latest stable SDK. Release APK should stay under ~2 MB.
@@ -21,7 +24,8 @@ A web app and sync come later (see roadmap) — do not add them to the Android a
 
 ## Privacy & safety rules
 - All data stays on the phone. The app has **no INTERNET permission**; adding one needs an explicit decision recorded in the roadmap.
-- `allowBackup=false`. Never log SMS bodies, balances or phone numbers to Logcat.
+- `allowBackup=false` plus `data_extraction_rules.xml` excluding everything (no cloud backup or device transfer);
+  the only way data leaves the phone is the backup file the person saves themselves. Never log SMS bodies, balances or phone numbers to Logcat.
 - **Never commit real SMS, real phone numbers, account numbers or names.** Test samples must be anonymised (use 017XXXXXXXX-style fake numbers like 01711000000).
 - Only trust money SMS from known senders (alphanumeric IDs such as `bKash`, `NAGAD`, bank names, or Rocket's `16216`). Messages from ordinary phone numbers are never treated as transactions (anti-spoofing).
 

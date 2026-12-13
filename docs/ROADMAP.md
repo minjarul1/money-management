@@ -1,14 +1,19 @@
 # Roadmap
 
 ## Where we left off
-- **2026-12-12:** Project created. Rules (`CLAUDE.md`), roadmap and the first version of the Android app are written:
-  SMS reading (live + 6‑month inbox import), bKash/Nagad/Rocket/bank parser, transactions list, loans,
-  repayments, automatic daily SMS reminders, manual SMS sending, Review tab, Settings.
-- **2026-12-12 (later):** Android SDK installed at `E:\Android\sdk` (platform 36, build-tools 36/37), Gradle 9.9.4
-  wrapper added. `gradlew test assembleDebug` passes: 14 unit tests green, debug APK 913 KB, release (unsigned) 57 KB.
-- **Next:** install `app/build/outputs/apk/debug/app-debug.apk` on the phone, test with real SMS, then collect
-  anonymised SMS samples for every bank/wallet used and tune the parser. Add a release signing key later.
-- **Blockers:** none. (Real SMS formats are still assumptions until tested on the phone.)
+- **2026-12-13 (v0.2.0):** Phase 2 finished and the whole UI redesigned.
+  - New look ("khata" ledger): deep ink header with the month's figure in a serif ৳ amount, marigold double
+    rule, transactions grouped by day, wallet badges, bottom navigation, light + dark mode, edge-to-edge.
+    New screens: loan detail (`LoanActivity`, with history + reminder status) and `SettingsActivity`.
+  - DB version 2 (migration keeps all data): `txns.category`, `txns.note`, `category_rules`, `reminder_log.status`.
+  - Signed release build: keystore at `E:\Android\keys\money-manager-release.jks`, passwords in the
+    git-ignored `keystore.properties` (a copy is in `E:\Android\keys\`). `gradlew assembleRelease` → signed
+    APK, 158 KB. 20 unit tests green, lint has no errors.
+- **Next:** install `app/build/outputs/apk/release/app-release.apk` on the phone, test with real SMS, add
+  anonymised samples for every bank/wallet you use and tune the parser. Check the new UI on the real phone
+  (no emulator was available, so screens were reviewed in code only). Install SDK platform 37 and bump
+  compile/target SDK when convenient (lint reports it as the latest stable).
+- **Blockers:** none. Back up the keystore files somewhere safe (USB/drive): updates need the same key.
 
 ## Phase 1 — Lightweight Android app (v0.1)
 - [x] Project rules and structure
@@ -23,18 +28,25 @@
 - [x] Send any SMS from the app
 - [x] Settings: your name, your bKash number, reminder template
 - [x] First successful build (tests pass)
+- [x] Signed release APK (keystore outside the repo)
 - [ ] Install on phone
 - [ ] Test with real SMS, fix parser rules (add samples to `docs/sms-formats.md`)
 
 ## Phase 2 — Smarter
-- [ ] Dual‑SIM: choose which SIM sends reminders
-- [ ] Pick borrower from contacts
-- [ ] SMS sent/delivered status in reminder log
-- [ ] Auto‑categories (by counterparty/merchant), learn from edits
-- [ ] Balance check: compare SMS balance with expected balance, flag missing SMS
-- [ ] Manual transaction entry + turning a Review SMS into a transaction
-- [ ] Bangla UI (move all labels to `strings.xml`, add `values-bn`)
-- [ ] Export / import backup file (CSV/JSON)
+- [x] Dual‑SIM: choose which SIM sends reminders (Settings; needs READ_PHONE_STATE, asked only there)
+- [x] Pick borrower from contacts (system picker, no contacts permission)
+- [x] SMS sent/delivered status in reminder log (`SmsStatusReceiver`, shown in loan history)
+- [x] Auto‑categories (by type/text), learn from edits per counterparty (`category_rules`)
+- [x] Balance check: flag where SMS balances don't add up (`util/BalanceCheck.kt`)
+- [x] Manual transaction entry + turning a Review SMS into a transaction
+- [x] Bangla UI (`values-bn`) + in-app language switch in Settings
+- [x] Export / import backup file (JSON, restore merges and never deletes)
+
+## Phase 2.5 — Polish (ideas)
+- [ ] Monthly report / month picker on the Money tab
+- [ ] Search and filter transactions
+- [ ] Reminder time choice in Settings (default 10:00)
+- [ ] Partial-day dedupe for bank SMS without TrxID
 
 ## Phase 3 — Email & web (needs a decision to add INTERNET permission)
 - [ ] Automatic email reminders (Gmail API or SMTP)

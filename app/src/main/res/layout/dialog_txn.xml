@@ -49,7 +49,7 @@
             android:id="@+id/txnCategory"
             style="@style/SpinnerField" />
 
-        <TextView style="@style/FieldLabel" android:text="@string/label_paid_with" />
+        <TextView style="@style/FieldLabel" android:text="@string/label_account" />
 
         <Spinner
             android:id="@+id/txnSource"

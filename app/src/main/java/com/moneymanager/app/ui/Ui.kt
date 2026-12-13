@@ -135,6 +135,10 @@ object Ui {
         }
     }
 
+    /** An amount that may be zero or negative (a balance, e.g. an overdrawn card). */
+    fun parseSignedAmount(s: CharSequence?): Double? =
+        s?.toString()?.replace(",", "")?.replace(TAKA, "")?.replace("−", "-")?.trim()?.toDoubleOrNull()
+
     fun parseAmount(s: CharSequence?): Double? =
         s?.toString()?.replace(",", "")?.replace(TAKA, "")?.trim()?.toDoubleOrNull()?.takeIf { it > 0 }
 }

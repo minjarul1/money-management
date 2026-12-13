@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Last tile in the accounts row: add a bKash / bank / card / cash account. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="92dp"
+    android:layout_height="72dp"
+    android:layout_gravity="center_vertical"
+    android:layout_marginStart="30dp"
+    android:layout_marginTop="34dp"
+    android:layout_marginEnd="16dp"
+    android:background="@drawable/add_tile_bg"
+    android:clickable="true"
+    android:contentDescription="@string/acc_add_title"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:stateListAnimator="@animator/press_scale">
+
+    <ImageView
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_add"
+        android:tint="@color/primary" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="@string/acc_add_short"
+        android:textColor="@color/primary"
+        android:textSize="12sp" />
+</LinearLayout>

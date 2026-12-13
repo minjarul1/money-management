@@ -13,7 +13,7 @@ import org.json.JSONObject
  */
 object Backup {
     private const val FORMAT = 1
-    private val TABLES = listOf("txns", "loans", "repayments", "reminder_log", "unknown_sms", "category_rules")
+    private val TABLES = listOf("accounts", "txns", "loans", "repayments", "reminder_log", "unknown_sms", "category_rules")
 
     data class Result(val txns: Int, val loans: Int)
 
@@ -51,10 +51,21 @@ object Backup {
         val cols = TABLES.associateWith { columnsOf(db, it) }
         db.beginTransaction()
         try {
+            // Accounts: the same name and kind is the same account. Map old ids → ids on this phone.
+            val accountIds = HashMap<Long, Long>()
+            root.optJSONArray("accounts")?.forEachObject { o ->
+                val existing = db.rawQuery(
+                    "SELECT id FROM accounts WHERE name = ? AND kind = ?", arrayOf(o.optString("name"), o.optString("kind")),
+                ).use { c -> if (c.moveToFirst()) c.getLong(0) else -1L }
+                accountIds[o.getLong("id")] = if (existing >= 0) existing
+                else db.insert("accounts", null, values(o, skip = setOf("id"), cols.getValue("accounts")))
+            }
+
             // Transactions: de-duplicated by msg_key (sender|body). Map old ids → ids on this phone.
             val txnIds = HashMap<Long, Long>()
             root.optJSONArray("txns")?.forEachObject { o ->
-                val v = values(o, skip = setOf("id", "loan_id"), cols.getValue("txns"))
+                val v = values(o, skip = setOf("id", "loan_id", "account_id"), cols.getValue("txns"))
+                if (!o.isNull("account_id")) accountIds[o.optLong("account_id")]?.let { v.put("account_id", it) }
                 var id = db.insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE)
                 if (id >= 0) newTxns++ else id = existingId(db, "txns", "msg_key", o.optString("msg_key"))
                 if (id >= 0) txnIds[o.getLong("id")] = id
@@ -99,6 +110,7 @@ object Backup {
         } finally {
             db.endTransaction()
         }
+        Db.get(ctx).assignUnassigned()
         return Result(newTxns, newLoans)
     }
 

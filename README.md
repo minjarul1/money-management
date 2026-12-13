@@ -3,6 +3,10 @@
 A small, private money manager for Bangladesh, as an Android app with an optional self-hosted server.
 
 - **Reads your bKash, Nagad, Rocket and bank SMS** and turns them into transactions, by itself.
+- **Accounts with balances**: bKash, Nagad, Rocket, Upay, any bank account, card or cash. SMS from each
+  sender go into the right account (two accounts at one bank are told apart by the last 4 digits), the
+  balance follows the newest SMS or the balance you typed, and each account shows money in, money out and
+  spending by category for the month.
 - **Tracks money you lent** and who has paid back, with due dates and times.
 - **Sends polite reminders by SMS** from your own SIM: before the due date, on the day, and (firmer but still
   polite) when someone is late, on a schedule you set for each person.
@@ -27,7 +31,9 @@ When the app first opens it asks how you want to use it. You can switch any time
 ## Install the app
 
 1. Download the APK from the [Releases](../../releases) page, or build it (below).
-2. Open it on the phone. Android may warn because it is not from the Play Store: allow
+2. Open it on the phone. If it says **"App not installed"**, an older copy signed with a different key is
+   on the phone: back up first (*Settings › Back up to a file*), uninstall the old app, install, then restore.
+   Android may also warn because it is not from the Play Store: allow
    *Install unknown apps* for your file manager. If **Play Protect** blocks it, tap *More details ›
    Install anyway*, or install from a computer with `adb install -r app-release.apk`.
 3. Allow **SMS** and **Notifications**. On Android 13+ you may also need *App info › ⋮ › Allow restricted settings*

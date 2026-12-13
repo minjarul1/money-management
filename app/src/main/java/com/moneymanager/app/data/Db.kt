@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.moneymanager.app.sms.ParsedTxn
 import com.moneymanager.app.sms.TxnType
+import com.moneymanager.app.util.AccountMath
 import com.moneymanager.app.util.BalPoint
 import com.moneymanager.app.util.Categories
 import java.time.LocalDate
@@ -29,6 +30,8 @@ data class Txn(
     val loanId: Long?,
     val category: String?,
     val note: String,
+    /** The account (bKash, a bank account, cash…) this belongs to. */
+    val accountId: Long? = null,
 ) {
     /** Entered by hand (not read from an SMS). */
     val isManual: Boolean get() = sender == Db.MANUAL_SENDER
@@ -70,6 +73,28 @@ data class ReminderPlan(
     val everyDays: Int = 7,
     val maxLate: Int = 0,
 )
+
+/**
+ * A wallet or bank account. [kind]: bkash, nagad, rocket, upay, bank, card, cash, other.
+ * [source] is the SMS sender it matches (e.g. "bKash", "DBBL"); [number] the account/wallet number
+ * (its last 4 digits tell two accounts at the same bank apart). [opening] is the balance typed in at
+ * [openingTs]; see AccountMath for how the current balance is worked out.
+ */
+data class Account(
+    val id: Long,
+    val name: String,
+    val kind: String,
+    val number: String,
+    val source: String,
+    val opening: Double,
+    val openingTs: Long,
+    val note: String,
+    val hidden: Boolean,
+    val createdTs: Long,
+)
+
+/** An account with its figures: balance now, and money in/out this month. */
+data class AccountSummary(val account: Account, val balance: Double, val monthIn: Double, val monthOut: Double, val count: Int)
 
 data class Repayment(val id: Long, val loanId: Long, val amount: Double, val ts: Long, val fromSms: Boolean)
 
@@ -152,6 +177,28 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
             db.execSQL("ALTER TABLE loans ADD COLUMN overdue_sent INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE loans ADD COLUMN message TEXT NOT NULL DEFAULT ''")
         }
+        if (oldVersion < 4) {
+            // Accounts (wallets, bank accounts, cash). Every SMS source seen so far becomes an account.
+            db.execSQL(
+                """CREATE TABLE accounts(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL, kind TEXT NOT NULL, number TEXT NOT NULL DEFAULT '',
+                    source TEXT NOT NULL, opening REAL NOT NULL DEFAULT 0, opening_ts INTEGER NOT NULL DEFAULT 0,
+                    note TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0, created_ts INTEGER NOT NULL)"""
+            )
+            db.execSQL("ALTER TABLE txns ADD COLUMN account_id INTEGER")
+            db.execSQL("CREATE INDEX idx_txn_account ON txns(account_id)")
+            val now = System.currentTimeMillis()
+            val sources = db.rawQuery("SELECT DISTINCT source FROM txns", null).use { c ->
+                buildList { while (c.moveToNext()) add(c.getString(0)) }
+            }
+            for (src in sources) {
+                val id = db.insert("accounts", null, ContentValues().apply {
+                    put("name", AccountMath.displayName(src)); put("kind", AccountMath.kindOf(src)); put("source", src); put("created_ts", now)
+                })
+                db.execSQL("UPDATE txns SET account_id = ? WHERE source = ?", arrayOf<Any>(id, src))
+            }
+        }
     }
 
     // ---------- transactions ----------
@@ -173,8 +220,16 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
             put("ts", ts)
             put("msg_key", msgKey(sender, body))
             put("category", category)
+            put("account_id", accountFor(p.source, body))
         }
         return writableDatabase.insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    /** The account an SMS belongs to; a new account is made the first time a sender is seen. */
+    fun accountFor(source: String, body: String): Long {
+        val all = listAccounts(includeHidden = true)
+        AccountMath.match(source, body, all.map { AccountMath.Matchable(it.id, it.source, it.number) })?.let { return it }
+        return addAccount(AccountMath.displayName(source), AccountMath.kindOf(source), "", source, 0.0, 0L, "")
     }
 
     /**
@@ -183,7 +238,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
      */
     fun insertManualTxn(
         source: String, type: TxnType, amount: Double, counterparty: String?, note: String,
-        category: String, ts: Long, sender: String? = null, body: String? = null,
+        category: String, ts: Long, sender: String? = null, body: String? = null, accountId: Long? = null,
     ): Long {
         val v = ContentValues().apply {
             put("source", source)
@@ -197,14 +252,16 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
             put("msg_key", if (sender != null && body != null) msgKey(sender, body) else "$MANUAL_SENDER|${UUID.randomUUID()}")
             put("category", category)
             put("note", note)
+            put("account_id", accountId ?: accountFor(source, body ?: ""))
         }
         return writableDatabase.insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE)
     }
 
     /** Hand-entered transactions can be fully edited. */
-    fun updateManualTxn(id: Long, source: String, type: TxnType, amount: Double, counterparty: String?, note: String, category: String, ts: Long) {
+    fun updateManualTxn(id: Long, source: String, type: TxnType, amount: Double, counterparty: String?, note: String, category: String, ts: Long, accountId: Long? = null) {
         val v = ContentValues().apply {
             put("source", source); put("type", type.name); put("direction", type.direction); put("amount", amount)
+            accountId?.let { put("account_id", it) }
             put("counterparty", counterparty?.takeIf { it.isNotBlank() }); put("note", note); put("category", category); put("ts", ts)
         }
         writableDatabase.update("txns", v, "id = ? AND sender = ?", arrayOf(id.toString(), MANUAL_SENDER))
@@ -214,6 +271,91 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         readableDatabase.rawQuery("SELECT * FROM txns ORDER BY ts DESC, id DESC LIMIT $limit", null).use { c ->
             buildList { while (c.moveToNext()) add(c.toTxn()) }
         }
+
+    fun listTxnsForAccount(accountId: Long, limit: Int = 1000): List<Txn> =
+        readableDatabase.rawQuery("SELECT * FROM txns WHERE account_id = ? ORDER BY ts DESC, id DESC LIMIT $limit", arrayOf(accountId.toString())).use { c ->
+            buildList { while (c.moveToNext()) add(c.toTxn()) }
+        }
+
+    /** Move one transaction to another account (e.g. two bKash numbers that SMS can't tell apart). */
+    fun setTxnAccount(txnId: Long, accountId: Long) {
+        writableDatabase.execSQL("UPDATE txns SET account_id = ? WHERE id = ?", arrayOf<Any>(accountId, txnId))
+    }
+
+    // ---------- accounts ----------
+
+    /** Gives every transaction without an account one (after restoring an older backup). */
+    fun assignUnassigned() {
+        val rows = readableDatabase.rawQuery("SELECT id, source, body FROM txns WHERE account_id IS NULL", null).use { c ->
+            buildList { while (c.moveToNext()) add(Triple(c.getLong(0), c.getString(1), c.getString(2))) }
+        }
+        for ((id, source, body) in rows) setTxnAccount(id, accountFor(source, body))
+    }
+
+    fun addAccount(name: String, kind: String, number: String, source: String, opening: Double, openingTs: Long, note: String): Long =
+        writableDatabase.insert("accounts", null, ContentValues().apply {
+            put("name", name.trim()); put("kind", kind); put("number", number.trim()); put("source", source.trim())
+            put("opening", opening); put("opening_ts", openingTs); put("note", note.trim()); put("created_ts", System.currentTimeMillis())
+        })
+
+    fun updateAccount(id: Long, name: String, kind: String, number: String, source: String, note: String) {
+        writableDatabase.update("accounts", ContentValues().apply {
+            put("name", name.trim()); put("kind", kind); put("number", number.trim()); put("source", source.trim()); put("note", note.trim())
+        }, "id = ?", arrayOf(id.toString()))
+    }
+
+    /** "My balance is X now": the newest anchor for the balance (see AccountMath). */
+    fun setBalanceNow(id: Long, balance: Double) {
+        writableDatabase.update("accounts", ContentValues().apply {
+            put("opening", balance); put("opening_ts", System.currentTimeMillis())
+        }, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun setAccountHidden(id: Long, hidden: Boolean) {
+        writableDatabase.execSQL("UPDATE accounts SET hidden = ? WHERE id = ?", arrayOf<Any>(if (hidden) 1 else 0, id))
+    }
+
+    /** Deletes an account. Its hand-entered transactions go with it; SMS ones move to [moveTo] (or stay unassigned). */
+    fun deleteAccount(id: Long, moveTo: Long?) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("txns", "account_id = ? AND sender = ?", arrayOf(id.toString(), MANUAL_SENDER))
+            if (moveTo != null) db.execSQL("UPDATE txns SET account_id = ? WHERE account_id = ?", arrayOf<Any>(moveTo, id))
+            else db.execSQL("UPDATE txns SET account_id = NULL WHERE account_id = ?", arrayOf<Any>(id))
+            db.delete("accounts", "id = ?", arrayOf(id.toString()))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun getAccount(id: Long): Account? =
+        readableDatabase.rawQuery("SELECT * FROM accounts WHERE id = ?", arrayOf(id.toString())).use { c -> if (c.moveToFirst()) c.toAccount() else null }
+
+    fun listAccounts(includeHidden: Boolean = false): List<Account> =
+        readableDatabase.rawQuery(
+            "SELECT * FROM accounts ${if (includeHidden) "" else "WHERE hidden = 0"} ORDER BY id", null,
+        ).use { c -> buildList { while (c.moveToNext()) add(c.toAccount()) } }
+
+    fun accountSummary(a: Account): AccountSummary {
+        val moves = readableDatabase.rawQuery(
+            "SELECT ts, direction, amount, fee, CASE WHEN sender != ? THEN balance END FROM txns WHERE account_id = ?",
+            arrayOf(MANUAL_SENDER, a.id.toString()),
+        ).use { c ->
+            buildList { while (c.moveToNext()) add(AccountMath.Move(c.getLong(0), c.getInt(1), c.getDouble(2), c.getDouble(3), if (c.isNull(4)) null else c.getDouble(4))) }
+        }
+        val start = monthStart()
+        val month = moves.filter { it.ts >= start }
+        return AccountSummary(
+            a, AccountMath.balance(a.opening, a.openingTs, moves),
+            month.filter { it.direction > 0 }.sumOf { it.amount },
+            month.filter { it.direction < 0 }.sumOf { it.amount + it.fee },
+            moves.size,
+        )
+    }
+
+    fun accountSummaries(includeHidden: Boolean = false): List<AccountSummary> = listAccounts(includeHidden).map { accountSummary(it) }
 
     fun getTxn(id: Long): Txn? =
         readableDatabase.rawQuery("SELECT * FROM txns WHERE id = ?", arrayOf(id.toString()))
@@ -268,10 +410,11 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         ).use { c -> if (c.moveToFirst()) c.getDouble(0) to c.getDouble(1) else 0.0 to 0.0 }
 
     /** Money out this month by category key, biggest first. */
-    fun monthSpendingByCategory(): List<Pair<String, Double>> =
+    fun monthSpendingByCategory(accountId: Long? = null): List<Pair<String, Double>> =
         readableDatabase.rawQuery(
             """SELECT COALESCE(category, 'other'), SUM(amount + fee) AS total FROM txns
-               WHERE direction < 0 AND ts >= ? GROUP BY 1 ORDER BY total DESC""",
+               WHERE direction < 0 AND ts >= ? ${if (accountId != null) "AND account_id = $accountId" else ""}
+               GROUP BY 1 ORDER BY total DESC""",
             arrayOf(monthStart().toString()),
         ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0) to c.getDouble(1)) } }
 
@@ -455,6 +598,13 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         balance = optDbl("balance"), counterparty = optStr("counterparty"),
         trxId = optStr("trx_id"), sender = str("sender"), body = str("body"), ts = long("ts"),
         loanId = optLong("loan_id"), category = optStr("category"), note = str("note"),
+        accountId = optLong("account_id"),
+    )
+
+    private fun Cursor.toAccount() = Account(
+        id = long("id"), name = str("name"), kind = str("kind"), number = str("number"), source = str("source"),
+        opening = dbl("opening"), openingTs = long("opening_ts"), note = str("note"),
+        hidden = int("hidden") == 1, createdTs = long("created_ts"),
     )
 
     private fun Cursor.toLoan() = Loan(
@@ -481,7 +631,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
     private fun Cursor.optDbl(n: String): Double? = col(n).let { if (isNull(it)) null else getDouble(it) }
 
     companion object {
-        private const val VERSION = 3
+        private const val VERSION = 4
         const val MANUAL_SENDER = "manual"
 
         const val STATUS_SENDING = "sending"

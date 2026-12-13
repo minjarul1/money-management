@@ -17,8 +17,8 @@ android {
         applicationId = "com.moneymanager.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.8.0"
         // Server pre-filled on the sign-in screen (Online mode): -PonlineServer=https://money.example.com
         resValue("string", "default_server", (project.findProperty("onlineServer") as String?) ?: "")
     }
@@ -34,6 +34,10 @@ android {
                 storePassword = keystoreProps.getProperty("storePassword")
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
+                // v2 + v3 signatures (v3 allows key rotation later). v1 is skipped by the build tools
+                // because minSdk is 26; every supported Android version checks v2/v3.
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }

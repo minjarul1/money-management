@@ -33,7 +33,7 @@ object Forms {
         DatePickerDialog(a, { _, y, m, dd -> onPicked(LocalDate.of(y, m + 1, dd).toEpochDay()) }, d.year, d.monthValue - 1, d.dayOfMonth).show()
     }
 
-    private fun AlertDialog.showKeyboard() = window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+    fun AlertDialog.showKeyboard() = window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
 
     // ---------- loan: add or edit ----------
 
@@ -200,7 +200,7 @@ object Forms {
     /**
      * Add a transaction by hand, save a Review SMS as one ([fromSms]), or edit a hand-entered one ([existing]).
      */
-    fun newTxn(a: BaseActivity, fromSms: FromSms?, existing: Txn? = null, onSaved: () -> Unit) {
+    fun newTxn(a: BaseActivity, fromSms: FromSms?, existing: Txn? = null, accountId: Long? = null, onSaved: () -> Unit) {
         val db = Db.get(a)
         val view = a.layoutInflater.inflate(R.layout.dialog_txn, null)
         val inBtn = view.findViewById<RadioButton>(R.id.txnIn)
@@ -212,8 +212,10 @@ object Forms {
         val time = view.findViewById<TextView>(R.id.txnTime)
         val note = view.findViewById<EditText>(R.id.txnNote)
 
-        val sources = mutableListOf(a.getString(R.string.src_cash), "bKash", "Nagad", "Rocket", "Upay", a.getString(R.string.src_bank))
-        val sourceKeys = mutableListOf("Cash", "bKash", "Nagad", "Rocket", "Upay", "Bank")
+        // Accounts to choose from; there is always at least a Cash account.
+        if (db.listAccounts().isEmpty()) db.addAccount(a.getString(R.string.src_cash), "cash", "", "Cash", 0.0, 0L, "")
+        val accounts = db.listAccounts()
+        var chosenAccount: Long? = accountId ?: existing?.accountId
         val startTs = existing?.ts ?: fromSms?.ts ?: System.currentTimeMillis()
         var day = epochDayOf(startTs)
         var minutes = minutesOfDay(startTs)
@@ -222,6 +224,7 @@ object Forms {
 
         if (fromSms != null) {
             sourceKey = SmsParser.sourceOf(fromSms.sender, fromSms.body) ?: fromSms.sender
+            if (chosenAccount == null) chosenAccount = accounts.firstOrNull { it.source.equals(sourceKey, true) }?.id
             SmsParser.firstAmount(fromSms.body)?.let { amount.setText(plain(it)) }
             val lower = fromSms.body.lowercase()
             if (listOf("received", "credited", "cash in", "deposit").any { it in lower }) inBtn.isChecked = true
@@ -237,8 +240,8 @@ object Forms {
             note.setText(existing.note)
             categoryKey = existing.category ?: "other"
         }
-        if (sourceKey !in sourceKeys) { sourceKeys.add(0, sourceKey); sources.add(0, sourceKey) }
-        Ui.spinner(sourceSpin, sources, sourceKeys.indexOf(sourceKey))
+        if (chosenAccount == null) chosenAccount = accounts.firstOrNull { it.source.equals(sourceKey, true) }?.id
+        Ui.spinner(sourceSpin, accounts.map { AccountForms.title(it) }, accounts.indexOfFirst { it.id == chosenAccount }.coerceAtLeast(0))
         Ui.spinner(category, Ui.categoryLabels(a).toList(), Categories.indexOf(categoryKey))
         date.text = dayString(day)
         date.setOnClickListener { pickDay(a, day) { day = it; date.text = dayString(it) } }
@@ -274,14 +277,15 @@ object Forms {
             }
             val type = if (inBtn.isChecked) TxnType.RECEIVED else TxnType.PAYMENT
             val ts = startOfDayMillis(day) + minutes * 60_000L
-            val src = sourceKeys[sourceSpin.selectedItemPosition]
+            val account = accounts[sourceSpin.selectedItemPosition]
+            val src = account.source
             val cp = party.text.toString().trim().let { if (SmsParser.firstPhone(it) != null) SmsParser.normalizePhone(it) else it }
             val cat = Categories.KEYS[category.selectedItemPosition]
             val nt = note.text.toString().trim()
             val ok = if (existing != null) {
-                db.updateManualTxn(existing.id, src, type, amt, cp, nt, cat, ts); true
+                db.updateManualTxn(existing.id, src, type, amt, cp, nt, cat, ts, account.id); true
             } else {
-                db.insertManualTxn(src, type, amt, cp, nt, cat, ts, sender = fromSms?.sender, body = fromSms?.body) >= 0
+                db.insertManualTxn(src, type, amt, cp, nt, cat, ts, sender = fromSms?.sender, body = fromSms?.body, accountId = account.id) >= 0
             }
             if (fromSms != null) db.deleteUnknown(fromSms.unknownId)
             dialog.dismiss()
@@ -314,6 +318,14 @@ object Forms {
             loanName?.let { append('\n').append(a.getString(R.string.meta_loan, it)) }
             if (t.isManual) append('\n').append(a.getString(R.string.meta_manual))
         }
+        val account = t.accountId?.let { db.getAccount(it) }
+        view.findViewById<TextView>(R.id.dAccount).apply {
+            text = a.getString(R.string.acc_detail_line, account?.let { AccountForms.title(it) } ?: a.getString(R.string.acc_none))
+        }
+        var dialogRef: AlertDialog? = null
+        view.findViewById<View>(R.id.dAccountChange).setOnClickListener {
+            AccountForms.move(a, t.id, t.accountId) { dialogRef?.dismiss(); onChanged() }
+        }
         val category = view.findViewById<Spinner>(R.id.dCategory)
         val startIndex = Categories.indexOf(t.category ?: "other")
         Ui.spinner(category, Ui.categoryLabels(a).toList(), startIndex)
@@ -340,7 +352,7 @@ object Forms {
         if (t.isManual) {
             b.setNeutralButton(R.string.edit) { _, _ -> newTxn(a, null, db.getTxn(t.id) ?: t) { onChanged() } }
         }
-        b.show()
+        dialogRef = b.show()
     }
 
     fun sourceName(ctx: android.content.Context, source: String) = when (source) {

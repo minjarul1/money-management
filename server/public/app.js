@@ -257,14 +257,14 @@ function render() {
   $('loanCount').textContent = `${open.length} ${open.length === 1 ? 'person' : 'people'}`;
   $('loanLate').textContent = late ? `${late} late` : 'none late';
 
-  // Wallet folders
-  const bySource = new Map();
-  for (const t of txns) { if (!bySource.has(t.source)) bySource.set(t.source, []); bySource.get(t.source).push(t); }
+  // Account folders (from the phone's accounts; older phones without accounts: one per SMS sender)
+  const groups = accountGroups(txns);
+  const total = groups.reduce((sum, g) => sum + (g.bal || 0), 0);
+  $('accTotal').textContent = groups.length ? ' · total ' + (total < 0 ? '−' : '') + tk(total) : '';
   const wallets = $('wallets'); wallets.replaceChildren();
-  for (const [source, list] of bySource) {
-    const bal = list.find((t) => t.balance != null)?.balance;
+  for (const { key: source, name, kind, list, bal } of groups) {
     const f = folder({
-      color: sourceColor(source), label: source,
+      color: kindColor(kind, name), label: name,
       papers: list.slice(0, 3).map((t) => ({ dir: t.direction, title: (t.direction > 0 ? '+' : '−') + tkShort(t.amount), sub: t.counterparty || typeName(t.type) })),
     });
     const isOpen = walletFilter === source;
@@ -280,7 +280,7 @@ function render() {
     };
     f.addEventListener('click', toggle);
     f.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
-    wallets.append(h('div', { class: 'wallet' }, f, h('b', {}, source), h('span', {}, bal != null ? 'Balance ' + tk(bal) : 'No balance in SMS')));
+    wallets.append(h('div', { class: 'wallet' }, f, h('b', {}, name), h('span', {}, bal != null ? (bal < 0 ? '−' : '') + tk(bal) : 'No balance yet')));
   }
   setWalletHint();
   renderTxns();
@@ -288,13 +288,46 @@ function render() {
 }
 
 function setWalletHint() {
-  $('walletHint').textContent = walletFilter ? `Showing ${walletFilter} only. Click it again to see all.` : 'Click a folder to open it';
+  const g = currentGroups.find((x) => x.key === walletFilter);
+  $('walletHint').textContent = g ? `Showing ${g.name} only. Click it again to see all.` : 'Click a folder to open it';
+}
+
+// ---------------------------------------------------------------- accounts
+
+const KIND_COLORS = { bkash: '#E2136E', nagad: '#F26722', rocket: '#8C3494', upay: '#1E62AE', bank: '#0098C7', card: '#2A2A31', cash: '#1A1A1B', other: '#5227FF' };
+const kindColor = (kind, name) => KIND_COLORS[kind] || sourceColor(name);
+const hasAccounts = () => Array.isArray(data?.accounts) && data.accounts.length > 0;
+const groupKey = (t) => (hasAccounts() ? 'a' + t.account_id : 's' + t.source);
+let currentGroups = [];
+
+/** Same rule as the app (AccountMath): newest anchor (typed balance or SMS balance) + everything after it. */
+function accountBalance(a, list) {
+  const moves = list.slice().sort((x, y) => x.ts - y.ts);
+  let anchor = a.opening || 0, anchorTs = a.opening_ts || 0, idx = -1;
+  moves.forEach((m, i) => { if (m.sender !== 'manual' && m.balance != null && m.ts >= anchorTs) { anchor = m.balance; anchorTs = m.ts; idx = i; } });
+  let total = anchor;
+  moves.forEach((m, i) => { if (idx >= 0 ? i > idx : m.ts >= anchorTs) total += m.direction > 0 ? m.amount : -(m.amount + (m.fee || 0)); });
+  return total;
+}
+
+function accountGroups(txns) {
+  if (hasAccounts()) {
+    currentGroups = data.accounts.filter((a) => !a.hidden).map((a) => {
+      const list = txns.filter((t) => t.account_id === a.id);
+      return { key: 'a' + a.id, name: a.name, kind: a.kind, list, bal: accountBalance(a, list) };
+    });
+  } else {
+    const by = new Map();
+    for (const t of txns) { if (!by.has(t.source)) by.set(t.source, []); by.get(t.source).push(t); }
+    currentGroups = [...by].map(([source, list]) => ({ key: 's' + source, name: source, kind: null, list, bal: list.find((t) => t.balance != null)?.balance ?? null }));
+  }
+  return currentGroups;
 }
 
 function renderTxns() {
   const q = $('search').value.trim().toLowerCase();
   let list = (data?.txns || []).slice().sort((a, b) => b.ts - a.ts);
-  if (walletFilter) list = list.filter((t) => t.source === walletFilter);
+  if (walletFilter) list = list.filter((t) => groupKey(t) === walletFilter);
   if (q) list = list.filter((t) => [t.counterparty, t.note, t.category, t.source, typeName(t.type), String(t.amount)].some((x) => x && String(x).toLowerCase().includes(q)));
   const box = $('txns'); box.replaceChildren();
   let lastDay = null;

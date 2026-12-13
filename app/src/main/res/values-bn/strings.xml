@@ -42,7 +42,6 @@
     <string name="money_in">আয়</string>
     <string name="label_amount">পরিমাণ (৳)</string>
     <string name="label_category">খাত</string>
-    <string name="label_paid_with">ওয়ালেট বা ব্যাংক</string>
     <string name="label_party">ব্যক্তি বা দোকান</string>
     <string name="label_note">নোট</string>
     <string name="label_sms">মূল এসএমএস</string>
@@ -282,11 +281,6 @@
         <item quantity="other">%1$dটি রিমাইন্ডারের পর থামবে</item>
     </plurals>
     <!-- v0.5 -->
-    <string name="wallets_title">ওয়ালেট</string>
-    <string name="wallets_hint">খুলতে ফোল্ডারে চাপুন</string>
-    <string name="wallets_showing">শুধু %1$s দেখাচ্ছে। সব দেখতে আবার চাপুন।</string>
-    <string name="wallet_balance">ব্যালেন্স %1$s</string>
-    <string name="wallet_no_balance">এসএমএস-এ ব্যালেন্স নেই</string>
     <!-- v0.6 -->
     <string name="intro_tag">টাকা, ধার আর রিমাইন্ডার</string>
     <string name="intro_in">জমা</string>
@@ -324,7 +318,6 @@
     <string name="err_wrong_code">কোডটি ঠিক নয়।</string>
     <string name="err_wrong_code_left">কোডটি ঠিক নয়। আর %1$d বার চেষ্টা করা যাবে।</string>
     <string name="err_server">সার্ভার বলেছে: %1$s</string>
-    <string name="account_section">অ্যাকাউন্ট ও সিঙ্ক</string>
     <string name="account_signed_in">%1$s হিসেবে সাইন ইন করা</string>
     <string name="account_server">সার্ভার: %1$s</string>
     <string name="sync_now">এখনই সিঙ্ক করুন</string>
@@ -352,4 +345,45 @@
     <string name="mode_go_offline_confirm">অফলাইনে যাবেন? সাইন আউট হবে আর সিঙ্ক বন্ধ হবে। এই ফোনের সব হিসাব থাকবে।</string>
     <string name="mode_now_offline">অফলাইন: এখন কিছুই এই ফোনের বাইরে যাবে না</string>
     <string name="login_use_offline">বরং অফলাইনে ব্যবহার করুন (অ্যাকাউন্ট ছাড়া)</string>
+    <!-- v0.8 accounts -->
+    <string name="label_account">অ্যাকাউন্ট</string>
+    <string name="acc_kind">ধরন</string>
+    <string name="acc_name">নাম</string>
+    <string name="acc_name_hint">যেমন ডাচ্-বাংলা সেভিংস, সিটি ব্যাংক কার্ড</string>
+    <string name="acc_number">অ্যাকাউন্ট বা ওয়ালেট নম্বর (ঐচ্ছিক)</string>
+    <string name="acc_number_hint">শেষ ৪ সংখ্যাই যথেষ্ট</string>
+    <string name="acc_balance_now">এখনকার ব্যালেন্স</string>
+    <string name="acc_sms_sender">এসএমএস প্রেরক</string>
+    <string name="acc_sms_sender_hint">যেমন bKash, DBBL, CityBank</string>
+    <string name="acc_sms_sender_help">এই প্রেরকের মেসেজ এই অ্যাকাউন্টে যাবে। একই ব্যাংকের দুটি অ্যাকাউন্ট নম্বরের শেষ ৪ সংখ্যা দিয়ে আলাদা হয়।</string>
+    <string name="kind_bank">ব্যাংক অ্যাকাউন্ট</string>
+    <string name="kind_card">কার্ড</string>
+    <string name="kind_other">অন্যান্য</string>
+    <string name="acc_add_title">অ্যাকাউন্ট যোগ করুন</string>
+    <string name="acc_add_short">যোগ</string>
+    <string name="acc_edit_title">অ্যাকাউন্ট বদলান</string>
+    <string name="acc_err_name">অ্যাকাউন্টের একটি নাম দিন</string>
+    <string name="acc_saved">%1$s রাখা হয়েছে</string>
+    <string name="acc_set_balance">ব্যালেন্স ঠিক করুন</string>
+    <string name="acc_set_balance_title">%1$s-এর এখনকার ব্যালেন্স</string>
+    <string name="acc_set_balance_help">অ্যাকাউন্টে এখন যত টাকা আছে লিখুন (অ্যাপ বা এটিএম স্লিপ দেখে)। নতুন লেনদেন এর সাথে যোগ হবে; নতুন এসএমএস-এর ব্যালেন্স এলে সেটাই ধরা হবে।</string>
+    <string name="acc_move_title">অন্য অ্যাকাউন্টে নিন</string>
+    <string name="acc_moved">%1$s-এ নেওয়া হয়েছে</string>
+    <string name="acc_detail_line">অ্যাকাউন্ট: %1$s</string>
+    <string name="acc_none">নেই</string>
+    <string name="acc_change">বদলান</string>
+    <string name="acc_add_txn">লেনদেন যোগ করুন</string>
+    <string name="acc_empty">এই অ্যাকাউন্টে এখনো কোনো লেনদেন নেই। এসএমএস থেকে আসবে, অথবা নিজে যোগ করুন।</string>
+    <string name="acc_balance_label">%1$s ব্যালেন্স</string>
+    <string name="acc_month_in">↓ এই মাসে জমা %1$s</string>
+    <string name="acc_month_out">↑ খরচ %1$s</string>
+    <string name="acc_delete">অ্যাকাউন্ট মুছুন</string>
+    <string name="acc_delete_confirm">%1$s মুছবেন? এর জন্য নিজে লেখা লেনদেনগুলোও মুছে যাবে।</string>
+    <string name="acc_delete_move_to">এর এসএমএস লেনদেন কোথায় যাবে</string>
+    <string name="acc_deleted">%1$s মুছে ফেলা হয়েছে</string>
+    <string name="acc_total">মোট %1$s</string>
+    <string name="acc_open">%1$s বিস্তারিত</string>
+    <string name="wallets_title">অ্যাকাউন্ট</string>
+    <string name="wallets_hint">ফোল্ডারে চাপলে ফিল্টার, নামে চাপলে বিস্তারিত</string>
+    <string name="wallets_showing">শুধু %1$s দেখাচ্ছে</string>
 </resources>

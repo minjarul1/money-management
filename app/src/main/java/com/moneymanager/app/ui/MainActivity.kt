@@ -55,7 +55,9 @@ class MainActivity : BaseActivity() {
         empty = findViewById(R.id.empty)
         sendPanel = findViewById(R.id.sendPanel)
         adapter = RowAdapter(this)
-        adapter.onWallet = { source -> walletFilter = source; refresh() }
+        adapter.onWallet = { id -> walletFilter = id; refresh() }
+        adapter.onAccountOpen = { id -> AccountActivity.open(this, id) }
+        adapter.onAccountAdd = { AccountForms.edit(this, null) { id -> AccountActivity.open(this, id) } }
         adapter.onWalletPaper = { t -> Forms.txnDetail(this, t, t.loanId?.let { db.getLoan(it)?.name }) { refresh() } }
         list.adapter = adapter
         list.setOnItemClickListener { _, _, pos, _ -> onRowClick(adapter.getItem(pos)) }
@@ -199,7 +201,7 @@ class MainActivity : BaseActivity() {
 
     private fun setRows(rows: List<Row>, emptyTitle: Int, emptyText: Int, emptyAction: Int?, onEmptyAction: (() -> Unit)?) {
         adapter.submit(rows)
-        val isEmpty = rows.none { it is Row.TxnRow || it is Row.LoanRow || it is Row.UnknownRow }
+        val isEmpty = rows.none { it is Row.TxnRow || it is Row.LoanRow || it is Row.UnknownRow || it is Row.Wallets && it.wallets.isNotEmpty() }
         empty.visibility = if (isEmpty) View.VISIBLE else View.GONE
         if (isEmpty) {
             findViewById<FolderView>(R.id.emptyFolder).apply {
@@ -218,7 +220,7 @@ class MainActivity : BaseActivity() {
     }
 
     /** Wallet whose folder is open on the Money tab (the list shows only its transactions). */
-    private var walletFilter: String? = null
+    private var walletFilter: Long? = null
 
     private fun showMoney() {
         val (moneyIn, moneyOut) = db.monthTotals()
@@ -233,15 +235,17 @@ class MainActivity : BaseActivity() {
         val rows = mutableListOf<Row>()
         val gaps = BalanceCheck.findGaps(db.balancePoints())
         if (gaps.isNotEmpty()) rows += Row.Notice(resources.getQuantityString(R.plurals.gaps_notice, gaps.size, gaps.size), gaps)
-        val wallets = txns.groupBy { it.source }.map { (source, list) ->
-            Wallet(source, list.firstOrNull { it.balance != null }?.balance, list.take(3))
+        val byAccount = txns.groupBy { it.accountId }
+        val summaries = db.accountSummaries()
+        val wallets = summaries.map { s ->
+            Wallet(s.account.id, s.account.name, s.account.kind, s.balance, byAccount[s.account.id].orEmpty().take(3))
         }
-        if (walletFilter != null && wallets.none { it.source == walletFilter }) walletFilter = null
-        if (wallets.isNotEmpty()) rows += Row.Wallets(wallets, walletFilter)
+        if (walletFilter != null && wallets.none { it.id == walletFilter }) walletFilter = null
+        rows += Row.Wallets(wallets, walletFilter, summaries.sumOf { it.balance })
         val spending = db.monthSpendingByCategory()
         if (spending.isNotEmpty() && walletFilter == null) rows += Row.Spending(spending)
 
-        val shown = walletFilter?.let { w -> txns.filter { it.source == w } } ?: txns
+        val shown = walletFilter?.let { w -> txns.filter { it.accountId == w } } ?: txns
         var lastDay = Long.MIN_VALUE
         val byDay = shown.groupBy { epochDayOf(it.ts) }
         for (t in shown) {

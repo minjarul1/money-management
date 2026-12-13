@@ -30,4 +30,5 @@
 
     <color name="splash_bg">#14102B</color>
     <color name="src_cash">#4A4A55</color>
+    <color name="src_card">#4A4A55</color>
 </resources>

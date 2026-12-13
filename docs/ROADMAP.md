@@ -1,6 +1,18 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-14 (v0.8.0, installed on the phone and opened, no crash):** **accounts** (DB v4).
+  `accounts` table + `txns.account_id`; migration turns every SMS source into an account. New SMS are
+  matched to an account by sender, and by the last 4 digits of the number when one bank has several
+  (`util/AccountMath`, 6 tests); an unknown sender gets a new account automatically. Balance = newest
+  anchor (typed "Set balance" or SMS balance) + later transactions. Money tab: account folders with total,
+  "details" link and an Add tile; `ui/AccountActivity` (balance on a folder card in the account's colour,
+  month in/out, spending by category, transactions, add transaction, set balance, edit, delete with
+  moving SMS transactions); transaction form picks an account; transaction details can move it to another
+  account. Backup/sync carry accounts (ids remapped); web dashboard shows accounts and total.
+  Install problem: the phone said "App not installed" because an older copy was signed differently; after
+  the user reinstalled, updating 0.7.0 → 0.8.0 with the phone's own installer works (tested).
+  **Next:** add the user's bank accounts (name, last 4 digits, SMS sender), check bank SMS land in them.
 - **2026-12-14 (v0.7.0):** **one app with two modes** instead of two apps (user's decision).
   First run (after the opening animation) asks *Offline* or *Online* (`ui/ModeActivity`); Settings ›
   *Offline or online* switches any time (going offline signs out, keeps all data). Product flavors removed;

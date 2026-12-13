@@ -26,11 +26,13 @@ sealed class Row(val type: Int) {
     class UnknownRow(val sms: UnknownSms) : Row(3)
     class Notice(val text: String, val gaps: List<BalanceGap>) : Row(4)
     class Spending(val data: List<Pair<String, Double>>) : Row(5)
-    class Wallets(val wallets: List<Wallet>, val selected: String?) : Row(6)
+    class Wallets(val wallets: List<Wallet>, val selected: Long?, val total: Double) : Row(6)
 }
 
 /** One wallet folder: its latest balance (from SMS) and its last three transactions as papers. */
-data class Wallet(val source: String, val balance: Double?, val recent: List<Txn>)
+data class Wallet(val id: Long, val name: String, val kind: String, val balance: Double, val recent: List<Txn>)
+
+private const val ADD_TAG = "add_account"
 
 class RowAdapter(private val ctx: Context) : BaseAdapter() {
     private var rows: List<Row> = emptyList()
@@ -53,7 +55,10 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
         rows[position] !is Row.Day && rows[position] !is Row.Spending && rows[position] !is Row.Wallets
 
     /** A wallet folder was opened (source) or closed (null). */
-    var onWallet: ((String?) -> Unit)? = null
+    var onWallet: ((Long?) -> Unit)? = null
+    /** "Open" an account's own screen, and the "Add account" tile. */
+    var onAccountOpen: ((Long) -> Unit)? = null
+    var onAccountAdd: (() -> Unit)? = null
     /** A paper (one of the last three transactions) in an open folder was tapped. */
     var onWalletPaper: ((Txn) -> Unit)? = null
     override fun areAllItemsEnabled() = false
@@ -140,19 +145,28 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
     }
 
     private fun bindWallets(v: View, r: Row.Wallets) {
-        v.findViewById<TextView>(R.id.walletHint).text = r.selected?.let { ctx.getString(R.string.wallets_showing, Forms.sourceName(ctx, it)) }
-            ?: ctx.getString(R.string.wallets_hint)
+        val selected = r.wallets.firstOrNull { it.id == r.selected }
+        v.findViewById<TextView>(R.id.walletTotal).text =
+            ctx.getString(R.string.acc_total, (if (r.total < 0) "−" else "") + Ui.moneyShort(kotlin.math.abs(r.total)))
+        v.findViewById<TextView>(R.id.walletHint).text =
+            selected?.let { ctx.getString(R.string.wallets_showing, it.name) } ?: ctx.getString(R.string.wallets_hint)
+        v.findViewById<TextView>(R.id.walletOpen).apply {
+            visibility = if (selected != null) View.VISIBLE else View.GONE
+            text = selected?.let { ctx.getString(R.string.acc_open, it.name) }
+            setOnClickListener { selected?.let { onAccountOpen?.invoke(it.id) } }
+        }
         val row = v.findViewById<LinearLayout>(R.id.walletRow)
+        // Folders are reused (so opening one animates); the "Add account" tile is always last.
+        row.findViewWithTag<View>(ADD_TAG)?.let { row.removeView(it) }
         while (row.childCount > r.wallets.size) row.removeViewAt(row.childCount - 1)
         while (row.childCount < r.wallets.size) row.addView(inflater.inflate(R.layout.item_wallet, row, false))
         r.wallets.forEachIndexed { i, w ->
             val item = row.getChildAt(i)
             val folder = item.findViewById<FolderView>(R.id.walletFolder)
-            val name = Forms.sourceName(ctx, w.source)
             folder.scale = 0.62f
-            folder.color = Ui.sourceColor(ctx, w.source)
-            folder.label = name
-            folder.contentDescription = name
+            folder.color = AccountForms.kindColor(ctx, w.kind)
+            folder.label = w.name
+            folder.contentDescription = w.name
             folder.papers = w.recent.map { t ->
                 FolderView.Paper(
                     (if (t.direction > 0) "+" else "−") + Ui.moneyShort(t.amount),
@@ -160,13 +174,19 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
                     ctx.getColor(if (t.direction > 0) R.color.money_in else R.color.money_out),
                 )
             }
-            folder.setOpen(w.source == r.selected, animate = folder.isOpen != (w.source == r.selected) && folder.isAttachedToWindow)
-            folder.onToggle = { open -> onWallet?.invoke(if (open) w.source else null) }
+            val open = w.id == r.selected
+            folder.setOpen(open, animate = folder.isOpen != open && folder.isAttachedToWindow)
+            folder.onToggle = { o -> onWallet?.invoke(if (o) w.id else null) }
             folder.onPaperClick = { idx -> w.recent.getOrNull(idx)?.let { onWalletPaper?.invoke(it) } }
-            item.findViewById<TextView>(R.id.walletName).text = name
-            item.findViewById<TextView>(R.id.walletBalance).text =
-                w.balance?.let { ctx.getString(R.string.wallet_balance, Ui.money(it)) } ?: ctx.getString(R.string.wallet_no_balance)
+            item.findViewById<TextView>(R.id.walletName).text = w.name
+            item.findViewById<TextView>(R.id.walletBalance).text = (if (w.balance < 0) "−" else "") + Ui.money(kotlin.math.abs(w.balance))
+            item.findViewById<TextView>(R.id.walletName).setOnClickListener { onAccountOpen?.invoke(w.id) }
+            item.findViewById<TextView>(R.id.walletBalance).setOnClickListener { onAccountOpen?.invoke(w.id) }
         }
+        val add = inflater.inflate(R.layout.item_wallet_add, row, false)
+        add.tag = ADD_TAG
+        add.setOnClickListener { onAccountAdd?.invoke() }
+        row.addView(add)
     }
 
     private fun bindUnknown(v: View, u: UnknownSms) {

@@ -45,7 +45,9 @@ Built-in bank list with sender IDs: `sms/Banks.kt` (state, Islamic, private bank
 
 The multi-line one is real wording (numbers made up). It has no "Tk", so the amount is read from the
 `Received:` label; the first line names the wallet, so it is saved under CellFin even though it comes
-from the bank's tracked number.
+from the bank's tracked number. The same number also sends the ATM/account credit above, which goes to
+the Islami Bank account: two accounts from one sender, whether the number was tracked as "Islami Bank"
+or as "CellFin" (`SmsParser.trustedSource`; older transactions are re-filed by `Db.refileTracked`).
 
 The IBBL and CellFin wordings above are reconstructed from common formats; add real (anonymised) ones as they turn up.
 

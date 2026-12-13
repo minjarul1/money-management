@@ -1,6 +1,14 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-14 (v0.10.1, installed on the phone over adb):** one sender, two accounts. The Islami Bank
+  number sends CellFin receipts (`CellFin` header) and ATM/account credits (`... Islami Bank Help`); both
+  were filed under the name the number was tracked with. `SmsParser.trustedSource`: wallet header →
+  wallet; number tracked as a wallet but message naming the wallet's bank → the bank. `Db.refileTracked`
+  (run after every inbox import, so on app open) moves already-saved ones whose account was picked
+  automatically; hand-moved ones stay. New test `oneBankNumberTwoAccounts`.
+  **Next:** user opens the app and checks CellFin and Islami Bank show as separate accounts. Ideas
+  offered, not done: match account last-4 only next to "A/C", flag SMS whose account is a guess.
 - **2026-12-14 (v0.10.0, released on GitHub with the signed APK):** sign-in offers **Free server**
   (built in with `-PonlineServer`, nothing to type) or **My own server**; the choice is hidden when the
   build has no free server (`Account.builtIn/usesOwn/ownServer`; older installs that set a server keep

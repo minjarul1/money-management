@@ -57,6 +57,8 @@ object InboxImporter {
         } catch (e: SecurityException) {
             return added // READ_SMS not granted
         }
+        // Already-saved SMS from tracked senders that belong in another account (CellFin vs the bank).
+        com.moneymanager.app.data.Db.get(ctx).refileTracked(trusted)
         return added
     }
 }

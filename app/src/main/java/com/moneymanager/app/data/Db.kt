@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.moneymanager.app.sms.Banks
 import com.moneymanager.app.sms.ParsedTxn
+import com.moneymanager.app.sms.SmsParser
 import com.moneymanager.app.sms.TxnType
 import com.moneymanager.app.util.AccountMath
 import com.moneymanager.app.util.BalPoint
@@ -320,6 +321,35 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
     /** Move one transaction to another account (e.g. two bKash numbers that SMS can't tell apart). */
     fun setTxnAccount(txnId: Long, accountId: Long) {
         writableDatabase.execSQL("UPDATE txns SET account_id = ? WHERE id = ?", arrayOf<Any>(accountId, txnId))
+    }
+
+    /**
+     * Re-files SMS from tracked senders whose source the parser now reads differently (one bank number
+     * sending both CellFin and ATM messages: each kind goes to its own account). A transaction moves to
+     * the new source's account only if it was still in the account picked automatically for the old one,
+     * so one the person moved by hand stays put. Returns how many changed.
+     */
+    fun refileTracked(trusted: Map<String, String> = trusted()): Int {
+        if (trusted.isEmpty()) return 0
+        data class Row(val id: Long, val source: String, val sender: String, val body: String, val accountId: Long?)
+        val rows = readableDatabase.rawQuery(
+            "SELECT id, source, sender, body, account_id FROM txns WHERE sender != ? AND body IS NOT NULL", arrayOf(MANUAL_SENDER),
+        ).use { c ->
+            buildList { while (c.moveToNext()) add(Row(c.getLong(0), c.getString(1), c.getString(2), c.getString(3), if (c.isNull(4)) null else c.getLong(4))) }
+        }
+        var changed = 0
+        for (r in rows) {
+            val name = trusted[Banks.key(r.sender)] ?: continue
+            val source = SmsParser.trustedSource(name, r.body)
+            if (source == r.source) continue
+            val auto = r.accountId == null || getAccount(r.accountId)?.source.equals(r.source, ignoreCase = true)
+            writableDatabase.update("txns", ContentValues().apply {
+                put("source", source)
+                if (auto) put("account_id", accountFor(source, r.body))
+            }, "id = ?", arrayOf(r.id.toString()))
+            changed++
+        }
+        return changed
     }
 
     // ---------- accounts ----------

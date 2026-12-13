@@ -86,7 +86,7 @@ object SmsParser {
     fun sourceOf(sender: String, body: String, trusted: Map<String, String> = emptyMap()): String? {
         // Senders the person chose to track (may be a number; they were warned about spoofing).
         // Saved under the name they gave, so a bank that uses several numbers stays one source.
-        trusted[Banks.key(sender)]?.let { name -> return walletHeader(body) ?: name }
+        trusted[Banks.key(sender)]?.let { name -> return trustedSource(name, body) }
         val s = sender.uppercase().filter { it.isLetterOrDigit() }
         return when {
             "BKASH" in s -> "bKash"
@@ -122,6 +122,22 @@ object SmsParser {
             ?: PHONE.find(body)?.groupValues?.get(1)
             ?: ACCOUNT.find(body)?.groupValues?.get(1)
         return ParsedTxn(source, type, amount, fee, balance, counterparty, trxId)
+    }
+
+    /**
+     * The source for a message from a tracked sender saved as [name]. One bank number can send two kinds
+     * of message (Islami Bank's sends CellFin wallet receipts and ATM/account credits), and each kind
+     * belongs in its own account, whichever of the two names the number was tracked under:
+     * a wallet header ("CellFin" alone on the first line) → the wallet; a number tracked as a wallet but
+     * sending a message that names the wallet's bank ("... Islami Bank Help") → the bank.
+     */
+    fun trustedSource(name: String, body: String): String {
+        walletHeader(body)?.let { return it }
+        val tracked = Banks.find(name)
+        if (tracked != null && tracked.wallet && tracked.owner != null &&
+            !body.contains(tracked.name, ignoreCase = true) && Banks.findInText(body)?.name == tracked.owner
+        ) return tracked.owner
+        return name
     }
 
     /**

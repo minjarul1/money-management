@@ -176,4 +176,21 @@ class SmsParserTest {
         assertEquals(true, SmsParser.hasAmount(body))
         assertEquals("CellFin", SmsParser.walletHeader(body))
     }
+
+    @Test fun oneBankNumberTwoAccounts() {
+        // The Islami Bank number sends CellFin receipts and ATM/account credits: two accounts, whichever
+        // name the number was tracked under (numbers made up).
+        val sender = "8801711000001"
+        val cellFin = "CellFin\nReceived: 50.00\nFrom: 20501234500011111\nTo CellFin: 01711000000\nTrxId: 9626121400001111 @14/12/2026 12:46 AM"
+        val atm = "Dear Customer ATM Tk 200 has been credited to A/C123**00011111 Balance Tk.201.87 Islami Bank Help:01711000000"
+        for (name in listOf("Islami Bank Bangladesh", "CellFin")) {
+            val trusted = mapOf(Banks.key(sender) to name)
+            assertEquals(name, "CellFin", SmsParser.parse(sender, cellFin, trusted)!!.source)
+            assertEquals(name, "Islami Bank Bangladesh", SmsParser.parse(sender, atm, trusted)!!.source)
+        }
+        // A name the person typed themselves is kept for the bank's own messages.
+        val mine = mapOf(Banks.key(sender) to "My IBBL")
+        assertEquals("My IBBL", SmsParser.parse(sender, atm, mine)!!.source)
+        assertEquals("CellFin", SmsParser.parse(sender, cellFin, mine)!!.source)
+    }
 }

@@ -13,8 +13,10 @@ A web app and sync come later (see roadmap) — do not add them to the Android a
 ## Tech rules (keep it lightweight)
 - Kotlin, native Android, **no third-party libraries** and no AndroidX unless there is a clear, written reason in the roadmap.
   - UI: framework `Activity` + XML layouts + framework widgets (`ListView`, `AlertDialog`).
-    Design system lives in `res/values/{colors,styles}.xml` (+ `values-night`); use its colours and styles
-    (`Field`, `Btn.*`, `T.*`) rather than hard-coded values. All user-visible text goes in `strings.xml`
+    Design system ("folder" theme, from the InteractiveFolder component: violet `#5227FF`, `#F9F9F9` desk,
+    white papers) lives in `res/values/{colors,styles}.xml` (+ `values-night`); use its colours and styles
+    (`Field`, `Btn.*`, `T.*`, `HeroCard`) rather than hard-coded values. `ui/FolderView.kt` is the native
+    port of that React component (spring physics on a Canvas; React/framer-motion cannot run here). All user-visible text goes in `strings.xml`
     with a Bangla copy in `values-bn/strings.xml`.
   - Motion: framework animators only, through `ui/Motion.kt` (no JS libraries like anime.js: this is not a web view).
     Animations must stay skippable — `Motion` checks the system "Remove animations" setting.

@@ -343,6 +343,12 @@ object Forms {
         b.show()
     }
 
+    fun sourceName(ctx: android.content.Context, source: String) = when (source) {
+        "Cash" -> ctx.getString(R.string.src_cash)
+        "Bank" -> ctx.getString(R.string.src_bank)
+        else -> source
+    }
+
     fun sourceLabel(a: BaseActivity, source: String) = when (source) {
         "Cash" -> a.getString(R.string.src_cash)
         "Bank" -> a.getString(R.string.src_bank)

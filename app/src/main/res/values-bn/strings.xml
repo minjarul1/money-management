@@ -281,4 +281,10 @@
         <item quantity="one">%1$dটি রিমাইন্ডারের পর থামবে</item>
         <item quantity="other">%1$dটি রিমাইন্ডারের পর থামবে</item>
     </plurals>
+    <!-- v0.5 -->
+    <string name="wallets_title">ওয়ালেট</string>
+    <string name="wallets_hint">খুলতে ফোল্ডারে চাপুন</string>
+    <string name="wallets_showing">শুধু %1$s দেখাচ্ছে। সব দেখতে আবার চাপুন।</string>
+    <string name="wallet_balance">ব্যালেন্স %1$s</string>
+    <string name="wallet_no_balance">এসএমএস-এ ব্যালেন্স নেই</string>
 </resources>

@@ -1,92 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Splash (Android 12+): the flap dips open and the papers spring up out of the folder. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
         <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:name="page">
-        <path android:name="sheet" android:strokeColor="#8ED0C6" android:strokeWidth="3.5"
-            android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathEnd="0"
-            android:pathData="M40,30h28a6,6 0,0 1,6 6v36a6,6 0,0 1,-6 6h-28a6,6 0,0 1,-6 -6v-36a6,6 0,0 1,6 -6z" />
-        <path android:name="rule1" android:strokeColor="#EDBA52" android:strokeWidth="3"
-            android:strokeLineCap="round" android:trimPathEnd="0" android:pathData="M40,42h28" />
-        <path android:name="rule2" android:strokeColor="#EDBA52" android:strokeWidth="1.5"
-            android:strokeLineCap="round" android:trimPathEnd="0" android:pathData="M40,47h28" />
-        <path android:name="line1" android:strokeColor="#8ED0C6" android:strokeAlpha="0.55" android:strokeWidth="2.5"
-            android:strokeLineCap="round" android:trimPathEnd="0" android:pathData="M41,56h14" />
-        <path android:name="line2" android:strokeColor="#8ED0C6" android:strokeAlpha="0.55" android:strokeWidth="2.5"
-            android:strokeLineCap="round" android:trimPathEnd="0" android:pathData="M41,63h10" />
-        <path android:name="line3" android:strokeColor="#8ED0C6" android:strokeAlpha="0.55" android:strokeWidth="2.5"
-            android:strokeLineCap="round" android:trimPathEnd="0" android:pathData="M41,70h16" />
-        <path android:name="in1" android:strokeColor="#5CC495" android:strokeWidth="2.5"
-            android:strokeLineCap="round" android:trimPathEnd="0" android:pathData="M61,56h6" />
-        <path android:name="out1" android:strokeColor="#F0806D" android:strokeWidth="2.5"
-            android:strokeLineCap="round" android:trimPathEnd="0" android:pathData="M61,63h6" />
-        <path android:name="in2" android:strokeColor="#5CC495" android:strokeWidth="2.5"
-            android:strokeLineCap="round" android:trimPathEnd="0" android:pathData="M61,70h6" />
+    <path android:fillColor="#B9A8FF" android:pathData="M34,38h12a3,3 0,0 1,3 3v2h-18v-2a3,3 0,0 1,3 -3z" />
+    <path android:fillColor="#B9A8FF" android:pathData="M31,42h43a4,4 0,0 1,4 4v24a4,4 0,0 1,-4 4h-39a4,4 0,0 1,-4 -4z" />
+    <group android:name="papers" android:translateY="14">
+        <path android:fillColor="#E6E6EC" android:pathData="M38,38h22a3,3 0,0 1,3 3v20h-28v-20a3,3 0,0 1,3 -3z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M47,34h22a3,3 0,0 1,3 3v24h-28v-24a3,3 0,0 1,3 -3z" />
+        <path android:strokeColor="#12A150" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M52,41h14" />
+        <path android:strokeColor="#E5484D" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M52,46h9" />
+    </group>
+    <group android:name="flap" android:pivotX="54" android:pivotY="74" android:scaleY="1">
+        <path android:fillColor="#FFFFFF" android:pathData="M31,52h47v18a4,4 0,0 1,-4 4h-39a4,4 0,0 1,-4 -4z" />
     </group>
         </vector>
     </aapt:attr>
-    <target android:name="sheet">
+    <target android:name="flap">
         <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="0" android:duration="520"
-                android:interpolator="@android:interpolator/fast_out_slow_in" />
+            <set>
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="1" android:valueTo="0.72" android:valueType="floatType"
+                    android:duration="260" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="0.72" android:valueTo="1" android:valueType="floatType"
+                    android:startOffset="620" android:duration="320" android:interpolator="@android:anim/overshoot_interpolator" />
+            </set>
         </aapt:attr>
     </target>
-    <target android:name="rule1">
+    <target android:name="papers">
         <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="300" android:duration="300"
-                android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="rule2">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="380" android:duration="300"
-                android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="line1">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="520" android:duration="220"
-                android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="in1">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="600" android:duration="140"
-                android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="line2">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="640" android:duration="200"
-                android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="out1">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="720" android:duration="140"
-                android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="line3">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="760" android:duration="220"
-                android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="in2">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="860" android:duration="140"
-                android:interpolator="@android:interpolator/fast_out_slow_in" />
+            <objectAnimator android:propertyName="translateY" android:valueFrom="14" android:valueTo="-2" android:valueType="floatType"
+                android:startOffset="160" android:duration="560" android:interpolator="@android:anim/overshoot_interpolator" />
         </aapt:attr>
     </target>
 </animated-vector>

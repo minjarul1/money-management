@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Base.AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">@color/ink</item>
-        <item name="android:colorPrimaryDark">@color/ink</item>
+        <item name="android:colorPrimary">@color/primary</item>
+        <item name="android:colorPrimaryDark">@color/paper</item>
         <item name="android:colorAccent">@color/primary</item>
         <item name="android:colorControlActivated">@color/primary</item>
         <item name="android:colorControlNormal">@color/text_soft</item>
@@ -12,7 +12,7 @@
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/surface</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:alertDialogTheme">@style/AppDialog</item>
         <item name="android:datePickerDialogTheme">@style/AppDialog</item>
         <item name="android:timePickerDialogTheme">@style/AppDialog</item>
@@ -24,7 +24,7 @@
 
     <style name="AppDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
         <item name="android:colorAccent">@color/primary</item>
-        <item name="android:colorPrimary">@color/ink</item>
+        <item name="android:colorPrimary">@color/primary</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_soft</item>
         <item name="android:windowBackground">@drawable/dialog_bg</item>
@@ -45,16 +45,18 @@
     <!-- Typography -->
     <style name="T" />
     <style name="T.Display">
-        <item name="android:fontFamily">serif</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textSize">40sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.03</item>
         <item name="android:textColor">@color/on_ink</item>
         <item name="android:fontFeatureSettings">"lnum", "tnum"</item>
         <item name="android:includeFontPadding">false</item>
     </style>
     <style name="T.Amount">
-        <item name="android:fontFamily">serif</item>
-        <item name="android:textSize">17sp</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">-0.01</item>
         <item name="android:fontFeatureSettings">"lnum", "tnum"</item>
     </style>
     <style name="T.Title">
@@ -72,10 +74,10 @@
         <item name="android:textColor">@color/text_soft</item>
     </style>
     <style name="T.Section">
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">16sp</item>
         <item name="android:textColor">@color/text</item>
-        <item name="android:fontFamily">serif</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">-0.01</item>
     </style>
     <style name="T.HeaderLabel">
         <item name="android:textSize">14sp</item>
@@ -139,7 +141,7 @@
         <item name="android:layout_height">44dp</item>
         <item name="android:background">@drawable/ripple_round_on_ink</item>
         <item name="android:scaleType">center</item>
-        <item name="android:tint">@color/on_ink</item>
+        <item name="android:tint">@color/text</item>
     </style>
 
     <style name="NavItem">
@@ -153,6 +155,25 @@
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
     </style>
+    <style name="T.ScreenTitle">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
+    <style name="HeroCard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/folder_hero</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">22dp</item>
+        <item name="android:paddingEnd">22dp</item>
+        <item name="android:paddingTop">56dp</item>
+        <item name="android:paddingBottom">22dp</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
     <style name="Seg">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">46dp</item>

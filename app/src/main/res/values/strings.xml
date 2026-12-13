@@ -295,4 +295,10 @@
         <item quantity="one">stops after %1$d reminder</item>
         <item quantity="other">stops after %1$d reminders</item>
     </plurals>
+    <!-- v0.5 -->
+    <string name="wallets_title">Wallets</string>
+    <string name="wallets_hint">Tap a folder to open it</string>
+    <string name="wallets_showing">Showing %1$s only. Tap it again to see all.</string>
+    <string name="wallet_balance">Balance %1$s</string>
+    <string name="wallet_no_balance">No balance in SMS</string>
 </resources>

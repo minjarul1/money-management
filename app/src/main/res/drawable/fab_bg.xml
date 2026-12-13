@@ -3,7 +3,7 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/marigold" />
-            <corners android:radius="18dp" />
+            <corners android:radius="20dp" />
         </shape>
     </item>
 </ripple>

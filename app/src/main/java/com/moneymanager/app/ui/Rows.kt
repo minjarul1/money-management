@@ -26,7 +26,11 @@ sealed class Row(val type: Int) {
     class UnknownRow(val sms: UnknownSms) : Row(3)
     class Notice(val text: String, val gaps: List<BalanceGap>) : Row(4)
     class Spending(val data: List<Pair<String, Double>>) : Row(5)
+    class Wallets(val wallets: List<Wallet>, val selected: String?) : Row(6)
 }
+
+/** One wallet folder: its latest balance (from SMS) and its last three transactions as papers. */
+data class Wallet(val source: String, val balance: Double?, val recent: List<Txn>)
 
 class RowAdapter(private val ctx: Context) : BaseAdapter() {
     private var rows: List<Row> = emptyList()
@@ -43,9 +47,15 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
     override fun getCount() = rows.size
     override fun getItem(position: Int) = rows[position]
     override fun getItemId(position: Int) = position.toLong()
-    override fun getViewTypeCount() = 6
+    override fun getViewTypeCount() = 7
     override fun getItemViewType(position: Int) = rows[position].type
-    override fun isEnabled(position: Int) = rows[position] !is Row.Day && rows[position] !is Row.Spending
+    override fun isEnabled(position: Int) =
+        rows[position] !is Row.Day && rows[position] !is Row.Spending && rows[position] !is Row.Wallets
+
+    /** A wallet folder was opened (source) or closed (null). */
+    var onWallet: ((String?) -> Unit)? = null
+    /** A paper (one of the last three transactions) in an open folder was tapped. */
+    var onWalletPaper: ((Txn) -> Unit)? = null
     override fun areAllItemsEnabled() = false
 
     override fun notifyDataSetChanged() {
@@ -63,6 +73,7 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
             is Row.UnknownRow -> R.layout.row_unknown
             is Row.Notice -> R.layout.row_notice
             is Row.Spending -> R.layout.row_spending
+            is Row.Wallets -> R.layout.row_wallets
         }
         val v = convertView ?: inflater.inflate(layout, parent, false)
         when (row) {
@@ -72,6 +83,7 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
             is Row.UnknownRow -> bindUnknown(v, row.sms)
             is Row.Notice -> v.findViewById<TextView>(R.id.noticeText).text = row.text
             is Row.Spending -> bindSpending(v.findViewById(R.id.spendRows) as LinearLayout, row.data, animateBars)
+            is Row.Wallets -> bindWallets(v, row)
         }
         return v
     }
@@ -125,6 +137,36 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
         val value = if (l.amount <= 0) 0 else ((l.paid / l.amount) * 1000).toInt().coerceIn(0, 1000)
         val bar = v.findViewById<ProgressBar>(R.id.progress)
         if (animateBars) Motion.fill(bar, value, 250) else bar.progress = value
+    }
+
+    private fun bindWallets(v: View, r: Row.Wallets) {
+        v.findViewById<TextView>(R.id.walletHint).text = r.selected?.let { ctx.getString(R.string.wallets_showing, Forms.sourceName(ctx, it)) }
+            ?: ctx.getString(R.string.wallets_hint)
+        val row = v.findViewById<LinearLayout>(R.id.walletRow)
+        while (row.childCount > r.wallets.size) row.removeViewAt(row.childCount - 1)
+        while (row.childCount < r.wallets.size) row.addView(inflater.inflate(R.layout.item_wallet, row, false))
+        r.wallets.forEachIndexed { i, w ->
+            val item = row.getChildAt(i)
+            val folder = item.findViewById<FolderView>(R.id.walletFolder)
+            val name = Forms.sourceName(ctx, w.source)
+            folder.scale = 0.62f
+            folder.color = Ui.sourceColor(ctx, w.source)
+            folder.label = name
+            folder.contentDescription = name
+            folder.papers = w.recent.map { t ->
+                FolderView.Paper(
+                    (if (t.direction > 0) "+" else "−") + Ui.moneyShort(t.amount),
+                    t.counterparty ?: Ui.typeLabel(ctx, t.type),
+                    ctx.getColor(if (t.direction > 0) R.color.money_in else R.color.money_out),
+                )
+            }
+            folder.setOpen(w.source == r.selected, animate = folder.isOpen != (w.source == r.selected) && folder.isAttachedToWindow)
+            folder.onToggle = { open -> onWallet?.invoke(if (open) w.source else null) }
+            folder.onPaperClick = { idx -> w.recent.getOrNull(idx)?.let { onWalletPaper?.invoke(it) } }
+            item.findViewById<TextView>(R.id.walletName).text = name
+            item.findViewById<TextView>(R.id.walletBalance).text =
+                w.balance?.let { ctx.getString(R.string.wallet_balance, Ui.money(it)) } ?: ctx.getString(R.string.wallet_no_balance)
+        }
     }
 
     private fun bindUnknown(v: View, u: UnknownSms) {

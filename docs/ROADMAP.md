@@ -1,6 +1,13 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-13 (v0.5.0, built — not yet installed, phone was unplugged):** whole app moved to the "folder"
+  theme from the user's InteractiveFolder React component (violet #5227FF, light desk, white papers,
+  modern sans type, light + dark). `ui/FolderView.kt` = native port (Canvas + spring solver with the
+  component's stiffness/damping; tap to open, drag a paper to drift). Used for: wallet folders on the Money
+  tab (open = last 3 transactions as papers + list filtered to that wallet), empty states; hero cards are
+  folder-shaped (`drawable/folder_hero.xml`); new violet folder launcher icon + splash animation.
+  **Next:** install with `adb install -r MoneyManager-0.5.0.apk`, screenshot every tab in light/dark and polish.
 - **2026-12-13 (v0.4.0):** loan pay-back *time* and a reminder plan per loan (DB v3).
   Loan form: date + time ("Any time" by default; long-press clears). Loan screen: plan summary in plain
   words + "Change reminder plan" (send time, early reminder 0/1/3/7 days, late every day/3 days/week/never,

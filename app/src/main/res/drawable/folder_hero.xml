@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The hero card as a folder: tab, darker back, two papers peeking out, violet front flap. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="104dp" android:height="26dp" android:gravity="top|start">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/folder_back" />
+            <corners android:topLeftRadius="12dp" android:topRightRadius="12dp" />
+        </shape>
+    </item>
+    <item android:top="14dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/folder_back" />
+            <corners android:topLeftRadius="0dp" android:topRightRadius="24dp"
+                android:bottomLeftRadius="24dp" android:bottomRightRadius="24dp" />
+        </shape>
+    </item>
+    <item android:top="22dp" android:left="22dp" android:right="70dp" android:height="48dp" android:gravity="top">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/paper_3" />
+            <corners android:radius="10dp" />
+        </shape>
+    </item>
+    <item android:top="27dp" android:left="58dp" android:right="26dp" android:height="48dp" android:gravity="top">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface" />
+            <corners android:radius="10dp" />
+        </shape>
+    </item>
+    <item android:top="40dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="315" android:startColor="@color/folder_flap" android:endColor="@color/folder_back" />
+            <corners android:topLeftRadius="16dp" android:topRightRadius="24dp"
+                android:bottomLeftRadius="24dp" android:bottomRightRadius="24dp" />
+        </shape>
+    </item>
+</layer-list>

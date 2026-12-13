@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Where we left off
-- **2026-12-14 (v0.10.1, installed on the phone over adb):** one sender, two accounts. The Islami Bank
+- **2026-12-14 (v0.10.1, installed on the phone, released on GitHub with the signed APK):** one sender, two accounts. The Islami Bank
   number sends CellFin receipts (`CellFin` header) and ATM/account credits (`... Islami Bank Help`); both
   were filed under the name the number was tracked with. `SmsParser.trustedSource`: wallet header →
   wallet; number tracked as a wallet but message naming the wallet's bank → the bank. `Db.refileTracked`

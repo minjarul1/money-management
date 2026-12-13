@@ -447,4 +447,28 @@
         <item quantity="one">%1$d bank</item>
         <item quantity="other">%1$d other banks and wallets</item>
     </plurals>
+
+    <!-- Track-a-bank notification and background permission -->
+    <string name="notif_track_title">%1$s SMS not read yet</string>
+    <string name="notif_track_text">It came from the phone number %1$s. Tap Track if this is really your bank, and its SMS will be added automatically from now on.</string>
+    <string name="notif_tracking">Tracking %1$s</string>
+    <string name="notif_bg_title">Let Money Manager read new SMS</string>
+    <string name="notif_bg_text">Your phone may stop the app when it is closed, so new bKash and bank SMS wait until you open it. Tap to allow it to run in the background.</string>
+    <plurals name="notif_bg_missed">
+        <item quantity="one">%1$d money SMS arrived while the app was closed and was only added when you opened it. Tap to allow it to run in the background.</item>
+        <item quantity="other">%1$d money SMS arrived while the app was closed and were only added when you opened it. Tap to allow it to run in the background.</item>
+    </plurals>
+    <string name="bg_allow">Allow</string>
+    <string name="bg_title">Background permission</string>
+    <string name="bg_intro">So new SMS are added the moment they arrive, even when the app is closed, allow these two things. The app does not run all the time: the phone only wakes it for a new SMS or a reminder.</string>
+    <string name="bg_step_battery">1. Battery: no restrictions</string>
+    <string name="bg_battery_ok">Done. The phone will not stop the app to save battery.</string>
+    <string name="bg_battery_off">Not yet. The phone may stop the app to save battery.</string>
+    <string name="bg_battery_btn">Allow</string>
+    <string name="bg_step_autostart">2. Auto-start</string>
+    <string name="bg_autostart_help">On Infinix, Tecno, Xiaomi, Oppo, Vivo and others: turn on Auto-start for Money Manager (Infinix: Phone Master › App management › Auto-start). Some phones also want "Allow background activity" on the app info page.</string>
+    <string name="bg_autostart_btn">Open auto-start settings</string>
+    <string name="bg_appinfo_btn">Open app info</string>
+    <string name="bg_done">I\'ve done it</string>
+    <string name="bg_later">Later</string>
 </resources>

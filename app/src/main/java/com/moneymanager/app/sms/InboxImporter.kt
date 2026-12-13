@@ -9,7 +9,8 @@ object InboxImporter {
     /**
      * Picks up SMS that arrived since the last look, in case the phone did not deliver them to the app
      * (some phones, Infinix and Xiaomi among them, block apps in the background). Only newer messages are
-     * read, so Review items the person dismissed do not come back. Returns how many were added.
+     * read, so Review items the person dismissed do not come back. Returns how many were added; when
+     * it is above 0 outside the one-time re-read, the phone is keeping SMS from the app ([missed]).
      */
     /** Raise when the parser learns formats it used to miss, to re-read the last two weeks once. */
     private const val CATCH_UP_VERSION = 1
@@ -23,8 +24,14 @@ object InboxImporter {
         val again = com.moneymanager.app.data.Prefs.catchUpVersion(ctx) < CATCH_UP_VERSION
         if (again) com.moneymanager.app.data.Prefs.setCatchUpVersion(ctx, CATCH_UP_VERSION)
         val since = if (last == 0L || again) now - 14 * 86_400_000L else last - 60_000L
-        return import(ctx, sinceTs = since)
+        val n = import(ctx, sinceTs = since)
+        missed = if (last == 0L || again) 0 else n
+        return n
     }
+
+    /** SMS the last [catchUp] found that the app should have received on its own. */
+    @Volatile var missed = 0
+        private set
 
     fun import(ctx: Context, days: Int = 180, sinceTs: Long? = null): Int {
         val since = sinceTs ?: (System.currentTimeMillis() - days * 86_400_000L)

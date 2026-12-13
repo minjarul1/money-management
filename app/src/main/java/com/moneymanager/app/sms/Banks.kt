@@ -9,7 +9,8 @@ package com.moneymanager.app.sms
  * or fewer, like "EBL") must be the whole sender or its start, so they don't match inside other words;
  * longer keys may appear anywhere. The longest matching key wins ("FSIBL" beats "SIBL").
  */
-data class Bank(val name: String, val keys: List<String>, val wallet: Boolean = false)
+/** [owner] = the bank behind a wallet (CellFin is Islami Bank's), used to name a tracked bank number. */
+data class Bank(val name: String, val keys: List<String>, val wallet: Boolean = false, val owner: String? = null)
 
 object Banks {
 
@@ -17,14 +18,14 @@ object Banks {
         // Mobile wallets and app banks
         Bank("bKash", listOf("BKASH"), wallet = true),
         Bank("Nagad", listOf("NAGAD"), wallet = true),
-        Bank("Rocket", listOf("ROCKET", "16216"), wallet = true),
-        Bank("Upay", listOf("UPAY"), wallet = true),
-        Bank("CellFin", listOf("CELLFIN"), wallet = true),
-        Bank("mCash", listOf("MCASH"), wallet = true),
-        Bank("Tap", listOf("TAPWALLET", "TRUSTAXIATA"), wallet = true),
-        Bank("OK Wallet", listOf("OKWALLET"), wallet = true),
+        Bank("Rocket", listOf("ROCKET", "16216"), wallet = true, owner = "Dutch-Bangla Bank"),
+        Bank("Upay", listOf("UPAY"), wallet = true, owner = "United Commercial Bank"),
+        Bank("CellFin", listOf("CELLFIN"), wallet = true, owner = "Islami Bank Bangladesh"),
+        Bank("mCash", listOf("MCASH"), wallet = true, owner = "Islami Bank Bangladesh"),
+        Bank("Tap", listOf("TAPWALLET", "TRUSTAXIATA"), wallet = true, owner = "Trust Bank"),
+        Bank("OK Wallet", listOf("OKWALLET"), wallet = true, owner = "One Bank"),
         Bank("SureCash", listOf("SURECASH"), wallet = true),
-        Bank("Meghna Pay", listOf("MEGHNAPAY"), wallet = true),
+        Bank("Meghna Pay", listOf("MEGHNAPAY"), wallet = true, owner = "Meghna Bank"),
         // State-owned banks
         Bank("Sonali Bank", listOf("SONALI")),
         Bank("Janata Bank", listOf("JANATA")),
@@ -101,6 +102,9 @@ object Banks {
             .filter { (n, _) -> n.length >= 5 && n in text }
             .maxByOrNull { it.first.length }?.second
     }
+
+    /** The bank a message from an ordinary number says it is from (a wallet counts as its bank). */
+    fun bankNameInText(body: String): String? = findInText(body)?.let { it.owner ?: it.name }
 
     /** Words found in phone-company and shop messages (data packs, recharges, subscriptions). */
     private val TELCO = listOf("GP", "GRAMEENPHONE", "MYGP", "ROBI", "AIRTEL", "BANGLALINK", "TELETALK", "CIRKLE",

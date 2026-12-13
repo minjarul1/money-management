@@ -62,6 +62,19 @@ object Prefs {
     /** When the inbox was last checked for SMS the app missed (see InboxImporter.catchUp). */
     fun lastCatchUp(ctx: Context): Long = sp(ctx).getLong("last_catch_up", 0L)
     fun setLastCatchUp(ctx: Context, ts: Long) = sp(ctx).edit().putLong("last_catch_up", ts).apply()
+    /** The person confirmed background / auto-start is allowed (it cannot be checked on most phones). */
+    fun backgroundDone(ctx: Context): Boolean = sp(ctx).getBoolean("background_done", false)
+    fun setBackgroundDone(ctx: Context, done: Boolean) = sp(ctx).edit().putBoolean("background_done", done).apply()
+    fun lastBackgroundAsk(ctx: Context): Long = sp(ctx).getLong("background_ask_ts", 0L)
+    fun setLastBackgroundAsk(ctx: Context, ts: Long) = sp(ctx).edit().putLong("background_ask_ts", ts).apply()
+
+    /** Senders already offered for tracking in a notification (asked once each). */
+    fun trackAsked(ctx: Context, key: String): Boolean = key in (sp(ctx).getStringSet("track_asked", emptySet()) ?: emptySet())
+    fun setTrackAsked(ctx: Context, key: String) {
+        val set = HashSet(sp(ctx).getStringSet("track_asked", emptySet()) ?: emptySet()); set.add(key)
+        sp(ctx).edit().putStringSet("track_asked", set).apply()
+    }
+
     fun catchUpVersion(ctx: Context): Int = sp(ctx).getInt("catch_up_version", 0)
     fun setCatchUpVersion(ctx: Context, v: Int) = sp(ctx).edit().putInt("catch_up_version", v).apply()
 

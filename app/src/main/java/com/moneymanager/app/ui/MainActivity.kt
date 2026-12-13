@@ -94,6 +94,12 @@ class MainActivity : BaseActivity() {
         tab = savedInstanceState?.getString(STATE_TAB)?.let { runCatching { Tab.valueOf(it) }.getOrNull() } ?: Tab.MONEY
         if (savedInstanceState == null) askPermissions()
         show(tab, animate = false)
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_BACKGROUND, false)) BackgroundSetup.show(this)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_BACKGROUND, false)) BackgroundSetup.show(this)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -114,6 +120,7 @@ class MainActivity : BaseActivity() {
         val app = applicationContext
         Thread {
             val n = InboxImporter.catchUp(app)
+            Notifier.maybeAskBackground(app, InboxImporter.missed)
             if (n > 0) runOnUiThread { if (!isDestroyed) refresh() }
         }.start()
     }
@@ -419,6 +426,8 @@ class MainActivity : BaseActivity() {
     }
 
     companion object {
+        /** Opened from the "allow background" notification: show the setup dialog. */
+        const val EXTRA_BACKGROUND = "background_setup"
         private const val REQ_PERMS = 1
         private const val REQ_PHONE = 2
         private const val STATE_TAB = "tab"

@@ -1,6 +1,15 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-14 (v0.9.2, installed):** one-tap tracking + background permission.
+  A bank SMS from an untracked phone number (bank or wallet named in the text, e.g. CellFin → owner
+  Islami Bank) now posts a notification once per sender with a **Track** button
+  (`sms/SenderActionReceiver`: trust, re-import, report). `util/Background` (battery optimisation check
+  + REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, auto-start pages for Transsion/Xiaomi/Oppo/Vivo/Huawei/Asus,
+  app info) and `ui/BackgroundSetup` dialog (Settings › Bank SMS › Background permission, or from the
+  notification). `Notifier.maybeAskBackground`: every 3 days until confirmed, at once (daily) when the
+  catch-up found SMS the app missed. Phone: Transsion AutoStartActivity exists; app already on the
+  battery whitelist. **Next:** user taps Track on the Islami Bank notification and confirms auto-start.
 - **2026-12-14 (v0.9.1, installed, not yet opened on the phone):** CellFin credits were not added.
   Cause: the Islami Bank number also sends CellFin messages written `CellFin / Received: 50.00 / From: …
   / To CellFin: … / TrxId: …` with no "Tk", so no amount was found; untracked bank SMS from a number

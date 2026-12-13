@@ -430,4 +430,28 @@
         <item quantity="one">%1$dটি ব্যাংক</item>
         <item quantity="other">আরও %1$dটি ব্যাংক ও ওয়ালেট</item>
     </plurals>
+
+    <!-- ব্যাংক ট্র্যাক নোটিফিকেশন ও ব্যাকগ্রাউন্ড অনুমতি -->
+    <string name="notif_track_title">%1$s-এর SMS এখনো পড়া হয়নি</string>
+    <string name="notif_track_text">এটি %1$s ফোন নম্বর থেকে এসেছে। এটি সত্যিই আপনার ব্যাংক হলে ট্র্যাক করুন চাপুন, এখন থেকে এর SMS নিজে থেকেই যোগ হবে।</string>
+    <string name="notif_tracking">%1$s ট্র্যাক করা হচ্ছে</string>
+    <string name="notif_bg_title">Money Manager-কে নতুন SMS পড়তে দিন</string>
+    <string name="notif_bg_text">অ্যাপ বন্ধ থাকলে ফোন একে থামিয়ে দিতে পারে, তখন নতুন বিকাশ ও ব্যাংকের SMS অ্যাপ খোলা পর্যন্ত অপেক্ষা করে। ব্যাকগ্রাউন্ডে চলার অনুমতি দিতে চাপুন।</string>
+    <plurals name="notif_bg_missed">
+        <item quantity="one">অ্যাপ বন্ধ থাকার সময় %1$dটি টাকার SMS এসেছে, যা অ্যাপ খোলার পর যোগ হয়েছে। ব্যাকগ্রাউন্ডে চলার অনুমতি দিতে চাপুন।</item>
+        <item quantity="other">অ্যাপ বন্ধ থাকার সময় %1$dটি টাকার SMS এসেছে, যা অ্যাপ খোলার পর যোগ হয়েছে। ব্যাকগ্রাউন্ডে চলার অনুমতি দিতে চাপুন।</item>
+    </plurals>
+    <string name="bg_allow">অনুমতি দিন</string>
+    <string name="bg_title">ব্যাকগ্রাউন্ড অনুমতি</string>
+    <string name="bg_intro">অ্যাপ বন্ধ থাকলেও নতুন SMS আসামাত্র যোগ হওয়ার জন্য এই দুটি অনুমতি দিন। অ্যাপ সারাক্ষণ চলে না: শুধু নতুন SMS বা রিমাইন্ডারের সময় ফোন একে জাগায়।</string>
+    <string name="bg_step_battery">১. ব্যাটারি: কোনো বাধা নেই</string>
+    <string name="bg_battery_ok">হয়ে গেছে। ব্যাটারি বাঁচাতে ফোন অ্যাপটি থামাবে না।</string>
+    <string name="bg_battery_off">এখনো হয়নি। ব্যাটারি বাঁচাতে ফোন অ্যাপটি থামাতে পারে।</string>
+    <string name="bg_battery_btn">অনুমতি দিন</string>
+    <string name="bg_step_autostart">২. অটো-স্টার্ট</string>
+    <string name="bg_autostart_help">Infinix, Tecno, Xiaomi, Oppo, Vivo ইত্যাদি ফোনে Money Manager-এর জন্য অটো-স্টার্ট চালু করুন (Infinix: Phone Master › App management › Auto-start)। কিছু ফোনে অ্যাপ ইনফো পেজে "ব্যাকগ্রাউন্ড অ্যাক্টিভিটি" চালু করতে হয়।</string>
+    <string name="bg_autostart_btn">অটো-স্টার্ট সেটিংস খুলুন</string>
+    <string name="bg_appinfo_btn">অ্যাপ ইনফো খুলুন</string>
+    <string name="bg_done">করেছি</string>
+    <string name="bg_later">পরে</string>
 </resources>

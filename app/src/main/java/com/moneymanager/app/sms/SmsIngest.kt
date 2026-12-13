@@ -20,6 +20,10 @@ object SmsIngest {
                 (Banks.isMobileNumber(sender) && (Banks.findInText(body) != null || SmsParser.walletHeader(body) != null))
             if (known && SmsParser.hasAmount(body) && !SmsParser.isNoise(body)) {
                 db.insertUnknown(sender, body, ts)
+                // A bank writing from a number nobody tracks yet: offer a one-tap Track, once per sender.
+                if (Banks.isMobileNumber(sender) && Banks.key(sender) !in mine) {
+                    Banks.bankNameInText(body)?.let { Notifier.askTrack(ctx, sender, it) }
+                }
             }
             return false
         }

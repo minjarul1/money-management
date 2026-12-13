@@ -40,6 +40,7 @@ class SettingsActivity : BaseActivity() {
         findViewById<ImageButton>(R.id.back).setOnClickListener { finish() }
         Online.settings(this, findViewById(R.id.modeSection))
         findViewById<View>(R.id.setSenders).setOnClickListener { SendersActivity.open(this) }
+        findViewById<View>(R.id.setBackground).setOnClickListener { BackgroundSetup.show(this) }
 
         // Appearance: these restart the screen so the change shows at once.
         Segs.fill(

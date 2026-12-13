@@ -5,8 +5,12 @@
   (built in with `-PonlineServer`, nothing to type) or **My own server**; the choice is hidden when the
   build has no free server (`Account.builtIn/usesOwn/ownServer`; older installs that set a server keep
   it). The user's Oracle server is **not set up yet**, so v0.10.0 ships with "My own server" only.
-  **Next:** set up Oracle with `server/deploy/install.sh --domain …`, then build with
-  `-PonlineServer=https://…` and publish a release that offers the free server.
+  Published as GitHub release v0.10.0 (APK attached, SHA-256 in the notes).
+  **Next (postponed by the user):** free server. Decided: HTTPS via a free **DuckDNS** name; provider
+  recommended Oracle Always Free (or Google Cloud e2-micro), not a hosted DB company (third party holds
+  money data, sync rewrite). The user signs up and creates the VM, then gives the IP + SSH access; run
+  `server/deploy/install.sh --domain <name>.duckdns.org`, set up Gmail SMTP, then build with
+  `-PonlineServer=https://<name>.duckdns.org` and publish a new release.
 - **2026-12-14 (v0.9.2, installed):** one-tap tracking + background permission.
   A bank SMS from an untracked phone number (bank or wallet named in the text, e.g. CellFin → owner
   Islami Bank) now posts a notification once per sender with a **Track** button

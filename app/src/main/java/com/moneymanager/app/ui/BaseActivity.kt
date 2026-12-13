@@ -1,0 +1,179 @@
+package com.moneymanager.app.ui
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.os.Build
+import android.os.Bundle
+import android.provider.ContactsContract
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.widget.Toast
+import com.moneymanager.app.R
+import com.moneymanager.app.data.Prefs
+import com.moneymanager.app.reminder.ReminderEngine
+import com.moneymanager.app.sms.InboxImporter
+import com.moneymanager.app.sms.SmsParser
+import com.moneymanager.app.util.Lang
+
+/** Shared by every screen: in-app language, edge-to-edge layout, contact picker, common actions. */
+abstract class BaseActivity : Activity() {
+
+    private var langAtCreate = ""
+    private var contactCallback: ((name: String, phone: String) -> Unit)? = null
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Lang.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        langAtCreate = Prefs.lang(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (Prefs.lang(this) != langAtCreate) recreate()
+    }
+
+    // ---------- edge-to-edge ----------
+
+    private val isNight: Boolean
+        get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    /**
+     * Draws behind the status/navigation bars: [header] gets the status bar height as extra top padding,
+     * [bottom] the navigation bar height. [onIme] is told when the keyboard opens or closes.
+     */
+    @Suppress("DEPRECATION")
+    protected fun edgeToEdge(root: View, header: View, bottom: View, onIme: ((Boolean) -> Unit)? = null) {
+        val headerTop = header.paddingTop
+        val bottomPad = bottom.paddingBottom
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.setSystemBarsAppearance(
+                if (isNight) 0 else WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS or WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+            )
+        } else {
+            var flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            if (Build.VERSION.SDK_INT >= 27 && !isNight) flags = flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            window.decorView.systemUiVisibility = flags
+        }
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+
+        val imeThreshold = (150 * resources.displayMetrics.density).toInt()
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val top: Int
+            val bars: Int
+            val ime: Int
+            if (Build.VERSION.SDK_INT >= 30) {
+                val sys = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                top = sys.top
+                bars = sys.bottom
+                ime = insets.getInsets(WindowInsets.Type.ime()).bottom
+            } else {
+                top = insets.systemWindowInsetTop
+                val b = insets.systemWindowInsetBottom
+                if (b > imeThreshold) { bars = 0; ime = b } else { bars = b; ime = 0 }
+            }
+            header.setPadding(header.paddingLeft, headerTop + top, header.paddingRight, header.paddingBottom)
+            val imeOpen = ime > bars
+            bottom.setPadding(bottom.paddingLeft, bottom.paddingTop, bottom.paddingRight, bottomPad + if (imeOpen) 0 else bars)
+            root.setPadding(0, 0, 0, if (imeOpen) ime else 0)
+            onIme?.invoke(imeOpen)
+            insets
+        }
+    }
+
+    // ---------- contact picker (no contacts permission needed) ----------
+
+    fun pickContact(callback: (name: String, phone: String) -> Unit) {
+        contactCallback = callback
+        try {
+            startActivityForResult(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI), REQ_CONTACT)
+        } catch (e: ActivityNotFoundException) {
+            toast(getString(R.string.no_contacts_app))
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_CONTACT) return
+        val cb = contactCallback.also { contactCallback = null } ?: return
+        val uri = data?.data ?: return
+        if (resultCode != RESULT_OK) return
+        try {
+            contentResolver.query(
+                uri,
+                arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                null, null, null,
+            )?.use { c ->
+                if (c.moveToFirst()) cb(c.getString(0).orEmpty(), SmsParser.normalizePhone(c.getString(1).orEmpty()))
+            }
+        } catch (e: SecurityException) {
+            toast(getString(R.string.no_contacts_app))
+        }
+    }
+
+    // ---------- shared actions ----------
+
+    fun has(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+    fun importInbox(onDone: () -> Unit) {
+        if (!has(Manifest.permission.READ_SMS)) {
+            toast(getString(R.string.need_sms_permission))
+            return
+        }
+        toast(getString(R.string.reading_sms))
+        val app = applicationContext
+        Thread {
+            val n = InboxImporter.import(app)
+            Prefs.setImported(app)
+            runOnUiThread {
+                if (!isDestroyed) {
+                    toast(getString(R.string.import_done, n))
+                    onDone()
+                }
+            }
+        }.start()
+    }
+
+    fun runRemindersNow(onDone: () -> Unit) {
+        if (!has(Manifest.permission.SEND_SMS)) {
+            toast(getString(R.string.need_sms_permission))
+            return
+        }
+        val app = applicationContext
+        Thread {
+            val n = ReminderEngine.runDue(app)
+            runOnUiThread {
+                if (!isDestroyed) {
+                    toast(if (n == 0) getString(R.string.no_reminders_due) else getString(R.string.reminders_sent, n))
+                    onDone()
+                }
+            }
+        }.start()
+    }
+
+    fun confirm(message: String, yes: String = getString(R.string.yes), onYes: () -> Unit) {
+        AlertDialog.Builder(this)
+            .setMessage(message)
+            .setPositiveButton(yes) { _, _ -> onYes() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+
+    companion object {
+        private const val REQ_CONTACT = 77
+    }
+}

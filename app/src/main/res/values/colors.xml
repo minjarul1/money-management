@@ -1,4 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- "Khata" palette: a ledger book's ink cover, paper pages, green/red ink, marigold rule. -->
 <resources>
-    <color name="brand">#0F766E</color>
+    <color name="brand">#12343B</color>
+
+    <color name="ink">#12343B</color>          <!-- header band -->
+    <color name="ink_raised">#1D4750</color>   <!-- buttons/chips on the header -->
+    <color name="on_ink">#FFFFFF</color>
+    <color name="on_ink_soft">#A9C6C4</color>
+
+    <color name="paper">#F1F4F2</color>        <!-- screen background -->
+    <color name="surface">#FFFFFF</color>      <!-- sheets, nav, fields -->
+    <color name="line">#DCE3E0</color>         <!-- ledger lines -->
+    <color name="text">#16242A</color>
+    <color name="text_soft">#5A6B6F</color>
+
+    <color name="primary">#12343B</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="primary_tint">#E2ECEA</color>
+
+    <color name="money_in">#1C7A4E</color>
+    <color name="money_out">#B53D2D</color>
+    <color name="marigold">#E3A630</color>
+    <color name="marigold_tint">#FBF0D6</color>
+    <color name="danger_tint">#F8E3DF</color>
+    <color name="in_tint">#DDEFE5</color>
+
+    <!-- Wallet badges: recognisable colours for each wallet -->
+    <color name="src_bkash">#C8205F</color>
+    <color name="src_nagad">#E0601A</color>
+    <color name="src_rocket">#7A3A94</color>
+    <color name="src_upay">#1E62AE</color>
+    <color name="src_cash">#5E6F6A</color>
+    <color name="src_bank">#2F6670</color>
+    <color name="due_text">#94650A</color>
 </resources>

@@ -1,10 +1,13 @@
 package com.moneymanager.app.reminder
 
 import android.content.Context
+import com.moneymanager.app.R
 import com.moneymanager.app.data.Db
+import com.moneymanager.app.data.Loan
 import com.moneymanager.app.data.Prefs
 import com.moneymanager.app.sms.SmsSender
 import com.moneymanager.app.ui.Notifier
+import com.moneymanager.app.util.Lang
 import com.moneymanager.app.util.today
 
 object ReminderEngine {
@@ -25,6 +28,15 @@ object ReminderEngine {
         }
     }
 
+    /** Sends one reminder SMS for [loan] and logs it (status is updated when the phone reports back). */
+    fun sendSms(ctx: Context, loan: Loan, text: String): Boolean {
+        val db = Db.get(ctx)
+        val logId = db.logReminder(loan.id, "sms", Db.STATUS_SENDING, text)
+        val ok = SmsSender.send(ctx, loan.phone, text, logId)
+        if (ok) db.markReminded(loan.id, today()) else db.updateReminderStatus(logId, Db.STATUS_FAILED)
+        return ok
+    }
+
     /** Sends all reminders due today. Returns how many SMS were sent. Call from a background thread. */
     fun runDue(ctx: Context): Int {
         val db = Db.get(ctx)
@@ -33,16 +45,11 @@ object ReminderEngine {
         for (loan in db.listLoans()) {
             if (!loan.remindersOn || loan.phone.isBlank() || loan.isPaid) continue
             if (!shouldRemind(day, loan.dueDay, loan.lastReminderDay)) continue
-            val text = Prefs.reminderText(ctx, loan)
-            val ok = SmsSender.send(ctx, loan.phone, text)
-            db.logReminder(loan.id, "sms", ok, text)
-            if (ok) {
-                db.markReminded(loan.id, day)
-                sentTo += loan.name
-            }
+            if (sendSms(ctx, loan, Prefs.reminderText(ctx, loan))) sentTo += loan.name
         }
         if (sentTo.isNotEmpty()) {
-            Notifier.info(ctx, 2001, "Sent ${sentTo.size} loan reminder(s)", sentTo.joinToString(", "))
+            val res = Lang.wrap(ctx)
+            Notifier.info(ctx, 2001, res.getString(R.string.notif_reminders_sent, sentTo.size), sentTo.joinToString(", "))
         }
         return sentTo.size
     }

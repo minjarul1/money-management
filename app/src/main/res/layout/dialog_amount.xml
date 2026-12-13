@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        android:id="@+id/amountLabel"
+        style="@style/FieldLabel"
+        android:layout_marginTop="4dp" />
+
+    <EditText
+        android:id="@+id/amountInput"
+        style="@style/Field"
+        android:fontFamily="serif"
+        android:importantForAutofill="no"
+        android:inputType="numberDecimal"
+        android:textSize="22sp" />
+
+    <TextView
+        android:id="@+id/amountFull"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/btn_ghost"
+        android:clickable="true"
+        android:focusable="true"
+        android:paddingStart="12dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="6dp"
+        android:textColor="@color/primary"
+        android:textSize="14sp" />
+</LinearLayout>

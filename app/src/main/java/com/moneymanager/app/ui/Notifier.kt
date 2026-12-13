@@ -13,7 +13,7 @@ import android.os.Build
 import com.moneymanager.app.R
 import com.moneymanager.app.data.Loan
 import com.moneymanager.app.reminder.LoanActionReceiver
-import com.moneymanager.app.util.tk
+import com.moneymanager.app.util.Lang
 
 object Notifier {
     private const val CH_TXN = "txn"
@@ -21,8 +21,9 @@ object Notifier {
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(NotificationChannel(CH_TXN, "Money received", NotificationManager.IMPORTANCE_DEFAULT))
-        nm.createNotificationChannel(NotificationChannel(CH_REMINDER, "Loan reminders", NotificationManager.IMPORTANCE_LOW))
+        val res = Lang.wrap(ctx)
+        nm.createNotificationChannel(NotificationChannel(CH_TXN, res.getString(R.string.ch_money), NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_REMINDER, res.getString(R.string.ch_reminders), NotificationManager.IMPORTANCE_LOW))
     }
 
     private fun canNotify(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
@@ -46,13 +47,15 @@ object Notifier {
         val repay = PendingIntent.getBroadcast(
             ctx, notifId, action, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val res = Lang.wrap(ctx)
         val n = Notification.Builder(ctx, CH_TXN)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Tk ${amount.tk()} from ${loan.name}")
-            .setContentText("Mark as loan repayment? Tk ${loan.remaining.tk()} still owed.")
+            .setColor(ctx.getColor(R.color.brand))
+            .setContentTitle(res.getString(R.string.notif_repay_title, Ui.money(amount), loan.name))
+            .setContentText(res.getString(R.string.notif_repay_text, Ui.money(loan.remaining)))
             .setContentIntent(openApp(ctx))
             .setAutoCancel(true)
-            .addAction(Notification.Action.Builder(null as Icon?, "Mark repayment", repay).build())
+            .addAction(Notification.Action.Builder(null as Icon?, res.getString(R.string.notif_repay_action), repay).build())
             .build()
         ctx.getSystemService(NotificationManager::class.java)?.notify(notifId, n)
     }
@@ -62,6 +65,7 @@ object Notifier {
         createChannels(ctx)
         val n = Notification.Builder(ctx, CH_REMINDER)
             .setSmallIcon(R.drawable.ic_stat)
+            .setColor(ctx.getColor(R.color.brand))
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(openApp(ctx))

@@ -1,27 +1,38 @@
 package com.moneymanager.app.data
 
 import android.content.Context
+import com.moneymanager.app.R
+import com.moneymanager.app.util.Lang
 import com.moneymanager.app.util.dayString
 import com.moneymanager.app.util.tk
 
 object Prefs {
-    const val DEFAULT_TEMPLATE =
-        "Assalamu Alaikum {name}, a friendly reminder: Tk {due_amount} is due on {due_date}. " +
-            "You can send it by bKash to {my_bkash}. Thank you. - {my_name}"
-
     private fun sp(ctx: Context) = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     fun myName(ctx: Context): String = sp(ctx).getString("my_name", "") ?: ""
     fun myBkash(ctx: Context): String = sp(ctx).getString("my_bkash", "") ?: ""
-    fun template(ctx: Context): String = sp(ctx).getString("template", null)?.takeIf { it.isNotBlank() } ?: DEFAULT_TEMPLATE
+
+    /** The saved reminder message, or the default in the app's language. */
+    fun template(ctx: Context): String =
+        sp(ctx).getString("template", null)?.takeIf { it.isNotBlank() } ?: defaultTemplate(ctx)
+
+    fun defaultTemplate(ctx: Context): String = Lang.wrap(ctx).getString(R.string.default_template)
 
     fun save(ctx: Context, name: String, bkash: String, template: String) {
         sp(ctx).edit()
             .putString("my_name", name.trim())
             .putString("my_bkash", bkash.trim())
-            .putString("template", template.trim())
+            .putString("template", template.trim().takeIf { it != defaultTemplate(ctx) } ?: "")
             .apply()
     }
+
+    /** "" = follow the phone, "en", "bn". */
+    fun lang(ctx: Context): String = sp(ctx).getString("lang", "") ?: ""
+    fun setLang(ctx: Context, lang: String) = sp(ctx).edit().putString("lang", lang).apply()
+
+    /** SIM (subscription id) used to send SMS; -1 = the phone's default SIM. */
+    fun simId(ctx: Context): Int = sp(ctx).getInt("sim_id", -1)
+    fun setSimId(ctx: Context, id: Int) = sp(ctx).edit().putInt("sim_id", id).apply()
 
     fun imported(ctx: Context): Boolean = sp(ctx).getBoolean("inbox_imported", false)
     fun setImported(ctx: Context) = sp(ctx).edit().putBoolean("inbox_imported", true).apply()
@@ -32,7 +43,7 @@ object Prefs {
         dueAmount = loan.remaining.tk(),
         total = loan.amount.tk(),
         dueDate = dayString(loan.dueDay),
-        myBkash = myBkash(ctx).ifBlank { "me" },
+        myBkash = myBkash(ctx).ifBlank { Lang.wrap(ctx).getString(R.string.me) },
         myName = myName(ctx),
     )
 

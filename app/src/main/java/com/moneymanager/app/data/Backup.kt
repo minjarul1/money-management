@@ -1,0 +1,144 @@
+package com.moneymanager.app.data
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Backup to / restore from a JSON file the person picks (Storage Access Framework).
+ * Restore merges: nothing already on the phone is removed or overwritten.
+ */
+object Backup {
+    private const val FORMAT = 1
+    private val TABLES = listOf("txns", "loans", "repayments", "reminder_log", "unknown_sms", "category_rules")
+
+    data class Result(val txns: Int, val loans: Int)
+
+    /** Call from a background thread. */
+    fun export(ctx: Context, uri: Uri) {
+        val db = Db.get(ctx).readableDatabase
+        val root = JSONObject().put("app", "money-manager").put("format", FORMAT).put("exported", System.currentTimeMillis())
+        for (table in TABLES) root.put(table, dump(db, table))
+        ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(root.toString().toByteArray(Charsets.UTF_8)) }
+            ?: error("Cannot write the file")
+    }
+
+    /** Call from a background thread. Throws on a file that is not a Money Manager backup. */
+    fun import(ctx: Context, uri: Uri): Result {
+        val text = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            ?: error("Cannot read the file")
+        val root = JSONObject(text)
+        require(root.optString("app") == "money-manager") { "Not a Money Manager backup" }
+
+        val db = Db.get(ctx).writableDatabase
+        var newTxns = 0
+        var newLoans = 0
+        val cols = TABLES.associateWith { columnsOf(db, it) }
+        db.beginTransaction()
+        try {
+            // Transactions: de-duplicated by msg_key (sender|body). Map old ids → ids on this phone.
+            val txnIds = HashMap<Long, Long>()
+            root.optJSONArray("txns")?.forEachObject { o ->
+                val v = values(o, skip = setOf("id", "loan_id"), cols.getValue("txns"))
+                var id = db.insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+                if (id >= 0) newTxns++ else id = existingId(db, "txns", "msg_key", o.optString("msg_key"))
+                if (id >= 0) txnIds[o.getLong("id")] = id
+            }
+
+            // Loans: a loan with the same name, amount and creation time is the same loan.
+            val loanIds = HashMap<Long, Long>()
+            root.optJSONArray("loans")?.forEachObject { o ->
+                val existing = db.rawQuery(
+                    "SELECT id FROM loans WHERE name = ? AND amount = ? AND created_ts = ?",
+                    arrayOf(o.optString("name"), o.optDouble("amount").toString(), o.optLong("created_ts").toString()),
+                ).use { c -> if (c.moveToFirst()) c.getLong(0) else -1L }
+                if (existing < 0) {
+                    loanIds[o.getLong("id")] = db.insert("loans", null, values(o, skip = setOf("id"), cols.getValue("loans")))
+                    newLoans++
+                }
+            }
+
+            // Repayments and reminder history only for loans that were just added.
+            root.optJSONArray("repayments")?.forEachObject { o ->
+                val loan = loanIds[o.optLong("loan_id")] ?: return@forEachObject
+                val v = values(o, skip = setOf("id", "loan_id", "txn_id"), cols.getValue("repayments")).apply {
+                    put("loan_id", loan)
+                    if (!o.isNull("txn_id")) txnIds[o.optLong("txn_id")]?.let { put("txn_id", it) }
+                }
+                db.insertWithOnConflict("repayments", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+                if (v.containsKey("txn_id")) {
+                    db.execSQL("UPDATE txns SET loan_id = ? WHERE id = ?", arrayOf<Any>(loan, v.getAsLong("txn_id")))
+                }
+            }
+            root.optJSONArray("reminder_log")?.forEachObject { o ->
+                val loan = loanIds[o.optLong("loan_id")] ?: return@forEachObject
+                db.insert("reminder_log", null, values(o, skip = setOf("id", "loan_id"), cols.getValue("reminder_log")).apply { put("loan_id", loan) })
+            }
+            root.optJSONArray("unknown_sms")?.forEachObject { o ->
+                db.insertWithOnConflict("unknown_sms", null, values(o, skip = setOf("id"), cols.getValue("unknown_sms")), SQLiteDatabase.CONFLICT_IGNORE)
+            }
+            root.optJSONArray("category_rules")?.forEachObject { o ->
+                db.insertWithOnConflict("category_rules", null, values(o, skip = emptySet(), cols.getValue("category_rules")), SQLiteDatabase.CONFLICT_IGNORE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return Result(newTxns, newLoans)
+    }
+
+    private fun dump(db: SQLiteDatabase, table: String): JSONArray {
+        val arr = JSONArray()
+        db.rawQuery("SELECT * FROM $table", null).use { c ->
+            while (c.moveToNext()) {
+                val o = JSONObject()
+                for (i in 0 until c.columnCount) {
+                    val name = c.getColumnName(i)
+                    when (c.getType(i)) {
+                        android.database.Cursor.FIELD_TYPE_NULL -> o.put(name, JSONObject.NULL)
+                        android.database.Cursor.FIELD_TYPE_INTEGER -> o.put(name, c.getLong(i))
+                        android.database.Cursor.FIELD_TYPE_FLOAT -> o.put(name, c.getDouble(i))
+                        else -> o.put(name, c.getString(i))
+                    }
+                }
+                arr.put(o)
+            }
+        }
+        return arr
+    }
+
+    /** Columns of [table] on this phone: a backup from a newer app version still restores. */
+    private fun columnsOf(db: SQLiteDatabase, table: String): Set<String> =
+        db.rawQuery("PRAGMA table_info($table)", null).use { c ->
+            buildSet { while (c.moveToNext()) add(c.getString(c.getColumnIndexOrThrow("name"))) }
+        }
+
+    private fun values(o: JSONObject, skip: Set<String>, columns: Set<String>): ContentValues {
+        val v = ContentValues()
+        val keys = o.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            if (k in skip || k !in columns) continue
+            when (val x = o.get(k)) {
+                JSONObject.NULL -> v.putNull(k)
+                is Int -> v.put(k, x.toLong())
+                is Long -> v.put(k, x)
+                is Double -> v.put(k, x)
+                is Number -> v.put(k, x.toDouble())
+                is Boolean -> v.put(k, if (x) 1 else 0)
+                else -> v.put(k, x.toString())
+            }
+        }
+        return v
+    }
+
+    private fun existingId(db: SQLiteDatabase, table: String, column: String, value: String): Long =
+        db.rawQuery("SELECT id FROM $table WHERE $column = ?", arrayOf(value)).use { c -> if (c.moveToFirst()) c.getLong(0) else -1L }
+
+    private inline fun JSONArray.forEachObject(action: (JSONObject) -> Unit) {
+        for (i in 0 until length()) action(getJSONObject(i))
+    }
+}

@@ -7,46 +7,83 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="24dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="8dp">
 
-        <EditText
-            android:id="@+id/loanName"
+        <TextView style="@style/FieldLabel" android:layout_marginTop="4dp" android:text="@string/label_who" />
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/hint_name"
-            android:inputType="textPersonName|textCapWords" />
+            android:orientation="horizontal">
 
-        <EditText
-            android:id="@+id/loanPhone"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/hint_phone"
-            android:inputType="phone" />
+            <EditText
+                android:id="@+id/loanName"
+                style="@style/Field"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:hint="@string/hint_name"
+                android:importantForAutofill="no"
+                android:inputType="textPersonName|textCapWords" />
 
-        <EditText
-            android:id="@+id/loanEmail"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/hint_email"
-            android:inputType="textEmailAddress" />
+            <ImageButton
+                android:id="@+id/loanPick"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/btn_ghost"
+                android:contentDescription="@string/pick_contact"
+                android:src="@drawable/ic_contacts"
+                android:tint="@color/primary" />
+        </LinearLayout>
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_amount" />
 
         <EditText
             android:id="@+id/loanAmount"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            style="@style/Field"
+            android:fontFamily="serif"
             android:hint="@string/hint_amount"
-            android:inputType="numberDecimal" />
+            android:importantForAutofill="no"
+            android:inputType="numberDecimal"
+            android:textSize="20sp" />
 
-        <Button
+        <TextView style="@style/FieldLabel" android:text="@string/label_due" />
+
+        <TextView
             android:id="@+id/loanDue"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            style="@style/Field"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_phone" />
+
+        <EditText
+            android:id="@+id/loanPhone"
+            style="@style/Field"
+            android:hint="@string/hint_phone"
+            android:importantForAutofill="no"
+            android:inputType="phone" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_email" />
+
+        <EditText
+            android:id="@+id/loanEmail"
+            style="@style/Field"
+            android:hint="@string/hint_optional"
+            android:importantForAutofill="no"
+            android:inputType="textEmailAddress" />
+
+        <TextView style="@style/FieldLabel" android:text="@string/label_note" />
 
         <EditText
             android:id="@+id/loanNote"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/hint_note"
+            style="@style/Field"
+            android:hint="@string/hint_optional"
+            android:importantForAutofill="no"
             android:inputType="textCapSentences" />
     </LinearLayout>
 </ScrollView>

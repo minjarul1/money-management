@@ -1,77 +1,97 @@
 package com.moneymanager.app.ui
 
 import android.Manifest
-import android.app.Activity
 import android.app.AlertDialog
-import android.app.DatePickerDialog
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.text.InputType
-import android.view.Menu
-import android.view.MenuItem
+import android.telephony.SmsMessage
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
-import android.widget.Toast
 import com.moneymanager.app.R
 import com.moneymanager.app.data.Db
-import com.moneymanager.app.data.Loan
 import com.moneymanager.app.data.Prefs
-import com.moneymanager.app.reminder.ReminderEngine
 import com.moneymanager.app.reminder.ReminderScheduler
-import com.moneymanager.app.sms.InboxImporter
-import com.moneymanager.app.sms.SmsParser
+import com.moneymanager.app.sms.Sims
 import com.moneymanager.app.sms.SmsSender
-import com.moneymanager.app.sms.TxnType
-import com.moneymanager.app.util.dayString
-import com.moneymanager.app.util.timeString
-import com.moneymanager.app.util.tk
+import com.moneymanager.app.util.BalanceCheck
+import com.moneymanager.app.util.BalanceGap
+import com.moneymanager.app.util.dayShort
+import com.moneymanager.app.util.epochDayOf
 import com.moneymanager.app.util.today
-import java.time.LocalDate
 
-class MainActivity : Activity() {
+class MainActivity : BaseActivity() {
 
     private enum class Tab { MONEY, LOANS, REVIEW, SEND }
 
+    private class NavItem(val root: View, val badge: TextView)
+
     private var tab = Tab.MONEY
     private lateinit var db: Db
-    private lateinit var summary: TextView
     private lateinit var list: ListView
+    private lateinit var adapter: RowAdapter
+    private lateinit var nav: Map<Tab, NavItem>
+    private lateinit var fab: ImageButton
+    private lateinit var empty: View
     private lateinit var sendPanel: View
-    private lateinit var addLoan: Button
-    private lateinit var tabs: Map<Tab, Button>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         db = Db.get(this)
-        summary = findViewById(R.id.summary)
         list = findViewById(R.id.list)
+        fab = findViewById(R.id.fab)
+        empty = findViewById(R.id.empty)
         sendPanel = findViewById(R.id.sendPanel)
-        addLoan = findViewById(R.id.addLoan)
-        tabs = mapOf(
-            Tab.MONEY to findViewById<Button>(R.id.tabTxns),
-            Tab.LOANS to findViewById<Button>(R.id.tabLoans),
-            Tab.REVIEW to findViewById<Button>(R.id.tabReview),
-            Tab.SEND to findViewById<Button>(R.id.tabSend),
+        adapter = RowAdapter(this)
+        list.adapter = adapter
+        list.setOnItemClickListener { _, _, pos, _ -> onRowClick(adapter.getItem(pos)) }
+
+        findViewById<TextView>(R.id.headerTitle).text = getString(R.string.app_name)
+        findViewById<ImageButton>(R.id.settingsBtn).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        nav = mapOf(
+            Tab.MONEY to navItem(R.id.navMoney, R.drawable.ic_wallet, R.string.tab_txns),
+            Tab.LOANS to navItem(R.id.navLoans, R.drawable.ic_people, R.string.tab_loans),
+            Tab.REVIEW to navItem(R.id.navReview, R.drawable.ic_inbox, R.string.tab_review),
+            Tab.SEND to navItem(R.id.navSend, R.drawable.ic_send, R.string.tab_send),
         )
-        tabs.forEach { (t, b) -> b.setOnClickListener { show(t) } }
-        addLoan.setOnClickListener { loanDialog() }
-        findViewById<Button>(R.id.sendBtn).setOnClickListener { sendManual() }
+        nav.forEach { (t, item) -> item.root.setOnClickListener { show(t) } }
+        fab.setOnClickListener {
+            when (tab) {
+                Tab.MONEY -> Forms.newTxn(this, null) { refresh() }
+                Tab.LOANS -> Forms.loan(this, null) { id -> openLoan(id) }
+                else -> Unit
+            }
+        }
+        setupSend()
+
+        val navBar = findViewById<View>(R.id.nav)
+        edgeToEdge(findViewById(R.id.root), findViewById(R.id.header), navBar) { imeOpen ->
+            navBar.visibility = if (imeOpen) View.GONE else View.VISIBLE
+        }
 
         Notifier.createChannels(this)
         ReminderScheduler.schedule(this)
-        askPermissions()
-        show(Tab.MONEY)
+        tab = savedInstanceState?.getString(STATE_TAB)?.let { runCatching { Tab.valueOf(it) }.getOrNull() } ?: Tab.MONEY
+        if (savedInstanceState == null) askPermissions()
+        show(tab)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_TAB, tab.name)
     }
 
     override fun onResume() {
@@ -79,28 +99,15 @@ class MainActivity : Activity() {
         refresh()
     }
 
-    // ---------- menu ----------
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(0, MENU_IMPORT, 0, "Import SMS (last 6 months)")
-        menu.add(0, MENU_REMIND, 0, "Send due reminders now")
-        menu.add(0, MENU_SETTINGS, 0, "Settings")
-        return true
+    private fun navItem(id: Int, icon: Int, label: Int): NavItem {
+        val root = findViewById<View>(id)
+        root.findViewById<ImageView>(R.id.navIcon).setImageResource(icon)
+        root.findViewById<TextView>(R.id.navLabel).setText(label)
+        root.contentDescription = getString(label)
+        return NavItem(root, root.findViewById(R.id.navBadge))
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            MENU_IMPORT -> importInbox()
-            MENU_REMIND -> runRemindersNow()
-            MENU_SETTINGS -> settingsDialog()
-            else -> return super.onOptionsItemSelected(item)
-        }
-        return true
-    }
-
-    // ---------- permissions & import ----------
-
-    private fun has(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+    // ---------- permissions ----------
 
     private fun askPermissions() {
         val wanted = mutableListOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS)
@@ -115,312 +122,251 @@ class MainActivity : Activity() {
     }
 
     private fun firstImport() {
-        if (has(Manifest.permission.READ_SMS) && !Prefs.imported(this)) importInbox()
-    }
-
-    private fun importInbox() {
-        if (!has(Manifest.permission.READ_SMS)) {
-            toast("Allow SMS permission first (App info ▸ Permissions)")
-            return
-        }
-        toast("Reading SMS…")
-        val app = applicationContext
-        Thread {
-            val n = InboxImporter.import(app)
-            Prefs.setImported(app)
-            runOnUiThread {
-                if (!isDestroyed) {
-                    toast("Added $n transactions")
-                    refresh()
-                }
-            }
-        }.start()
-    }
-
-    private fun runRemindersNow() {
-        if (!has(Manifest.permission.SEND_SMS)) {
-            toast("Allow SMS permission first")
-            return
-        }
-        val app = applicationContext
-        Thread {
-            val n = ReminderEngine.runDue(app)
-            runOnUiThread {
-                if (!isDestroyed) {
-                    toast(if (n == 0) "No reminders due today" else "Sent $n reminder(s)")
-                    refresh()
-                }
-            }
-        }.start()
+        if (has(Manifest.permission.READ_SMS) && !Prefs.imported(this)) importInbox { refresh() }
     }
 
     // ---------- tabs ----------
 
     private fun show(t: Tab) {
         tab = t
-        tabs.forEach { (k, b) -> b.alpha = if (k == t) 1f else 0.45f }
-        list.visibility = if (t == Tab.SEND) View.GONE else View.VISIBLE
-        sendPanel.visibility = if (t == Tab.SEND) View.VISIBLE else View.GONE
-        addLoan.visibility = if (t == Tab.LOANS) View.VISIBLE else View.GONE
+        nav.forEach { (k, item) -> item.root.isSelected = k == t }
+        val isSend = t == Tab.SEND
+        sendPanel.visibility = if (isSend) View.VISIBLE else View.GONE
+        list.visibility = if (isSend) View.GONE else View.VISIBLE
+        fab.visibility = if (t == Tab.MONEY || t == Tab.LOANS) View.VISIBLE else View.GONE
+        fab.contentDescription = getString(if (t == Tab.LOANS) R.string.add_loan_title else R.string.add_txn_title)
+        list.setSelection(0)
         refresh()
     }
 
     private fun refresh() {
+        updateBadges()
         when (tab) {
             Tab.MONEY -> showMoney()
             Tab.LOANS -> showLoans()
             Tab.REVIEW -> showReview()
-            Tab.SEND -> summary.text = "Send an SMS from your SIM"
+            Tab.SEND -> showSend()
         }
     }
 
-    private fun setItems(items: List<String>, onClick: (Int) -> Unit) {
-        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, items)
-        list.setOnItemClickListener { _, _, pos, _ -> onClick(pos) }
+    private fun updateBadges() {
+        val overdue = db.listLoans().count { Ui.loanState(it) == Ui.LoanState.OVERDUE }
+        setBadge(Tab.LOANS, overdue)
+        setBadge(Tab.REVIEW, db.countUnknown())
+    }
+
+    private fun setBadge(t: Tab, n: Int) {
+        val b = nav.getValue(t).badge
+        b.visibility = if (n > 0) View.VISIBLE else View.GONE
+        b.text = if (n > 99) "99+" else n.toString()
+    }
+
+    private fun header(label: String, amount: String?, stat1: String?, stat2: String?) {
+        findViewById<TextView>(R.id.headerLabel).text = label
+        findViewById<TextView>(R.id.headerAmount).apply {
+            text = amount
+            visibility = if (amount == null) View.GONE else View.VISIBLE
+        }
+        findViewById<TextView>(R.id.stat1).apply { text = stat1; visibility = if (stat1 == null) View.GONE else View.VISIBLE }
+        findViewById<TextView>(R.id.stat2).apply { text = stat2; visibility = if (stat2 == null) View.GONE else View.VISIBLE }
+        findViewById<View>(R.id.headerStats).visibility = if (stat1 == null && stat2 == null) View.GONE else View.VISIBLE
+    }
+
+    private fun setRows(rows: List<Row>, emptyTitle: Int, emptyText: Int, emptyAction: Int?, onEmptyAction: (() -> Unit)?) {
+        adapter.submit(rows)
+        val isEmpty = rows.none { it is Row.TxnRow || it is Row.LoanRow || it is Row.UnknownRow }
+        empty.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        if (isEmpty) {
+            findViewById<TextView>(R.id.emptyTitle).setText(emptyTitle)
+            findViewById<TextView>(R.id.emptyText).setText(emptyText)
+            findViewById<Button>(R.id.emptyAction).apply {
+                visibility = if (emptyAction == null) View.GONE else View.VISIBLE
+                emptyAction?.let { setText(it) }
+                setOnClickListener { onEmptyAction?.invoke() }
+            }
+        }
     }
 
     private fun showMoney() {
         val (moneyIn, moneyOut) = db.monthTotals()
+        header(
+            getString(R.string.h_spent_month),
+            Ui.moneyShort(moneyOut),
+            getString(R.string.h_received, Ui.moneyShort(moneyIn)),
+            getString(R.string.h_left, (if (moneyIn - moneyOut < 0) "−" else "") + Ui.moneyShort(kotlin.math.abs(moneyIn - moneyOut))),
+        )
         val txns = db.listTxns()
-        summary.text = buildString {
-            append("This month   in Tk ${moneyIn.tk()}   ·   out Tk ${moneyOut.tk()}")
-            if (txns.isEmpty()) append("\n\nNo transactions yet. Menu ▸ Import SMS.")
-        }
-        setItems(txns.map { t ->
-            val sign = if (t.direction > 0) "+" else "−"
-            val label = runCatching { TxnType.valueOf(t.type).label }.getOrDefault(t.type)
-            buildString {
-                append("$sign Tk ${t.amount.tk()}   ${t.source} · $label")
-                if (t.loanId != null) append(" · loan repayment")
-                append("\n")
-                t.counterparty?.let { append("$it   ") }
-                append(timeString(t.ts))
-                t.balance?.let { append("   Bal ${it.tk()}") }
+        val loanNames = db.listLoans().associate { it.id to it.name }
+        val rows = mutableListOf<Row>()
+        val gaps = BalanceCheck.findGaps(db.balancePoints())
+        if (gaps.isNotEmpty()) rows += Row.Notice(resources.getQuantityString(R.plurals.gaps_notice, gaps.size, gaps.size), gaps)
+        val spending = db.monthSpendingByCategory()
+        if (spending.isNotEmpty()) rows += Row.Spending(spending)
+
+        var lastDay = Long.MIN_VALUE
+        val byDay = txns.groupBy { epochDayOf(it.ts) }
+        for (t in txns) {
+            val day = epochDayOf(t.ts)
+            if (day != lastDay) {
+                lastDay = day
+                val dayTxns = byDay.getValue(day)
+                val net = dayTxns.sumOf { if (it.direction > 0) it.amount else -(it.amount + it.fee) }
+                rows += Row.Day(dayLabel(day), (if (net < 0) "−" else "+") + Ui.money(kotlin.math.abs(net)))
             }
-        }) { i ->
-            AlertDialog.Builder(this).setTitle(txns[i].source).setMessage(txns[i].body).setPositiveButton("OK", null).show()
+            rows += Row.TxnRow(t, t.loanId?.let { loanNames[it] })
         }
+        setRows(rows, R.string.empty_money_title, R.string.empty_money_text, R.string.import_sms) { importInbox { refresh() } }
+    }
+
+    private fun dayLabel(day: Long): String = when (today() - day) {
+        0L -> getString(R.string.today)
+        1L -> getString(R.string.yesterday)
+        else -> dayShort(day)
     }
 
     private fun showLoans() {
         val loans = db.listLoans()
         val open = loans.filterNot { it.isPaid }
-        summary.text = buildString {
-            append("People owe you Tk ${open.sumOf { it.remaining }.tk()}  (${open.size} open)")
-            if (loans.isEmpty()) append("\n\nNo loans yet. Tap \"Add loan\" below.")
+        val overdue = open.count { Ui.loanState(it) == Ui.LoanState.OVERDUE }
+        header(
+            getString(R.string.h_owed),
+            Ui.moneyShort(open.sumOf { it.remaining }),
+            getString(R.string.h_open_loans, open.size),
+            if (overdue > 0) getString(R.string.h_overdue, overdue) else if (loans.isNotEmpty()) getString(R.string.h_none_overdue) else null,
+        )
+        val rows = mutableListOf<Row>()
+        val paidStart = loans.indexOfFirst { it.isPaid }
+        loans.forEachIndexed { i, l ->
+            if (i == paidStart && i > 0) rows += Row.Day(getString(R.string.paid_back), "")
+            rows += Row.LoanRow(l)
         }
-        setItems(loans.map { l ->
-            val status = if (l.isPaid) "PAID ✓" else dueLabel(l.dueDay)
-            buildString {
-                append("${l.name}   Tk ${l.remaining.tk()} of ${l.amount.tk()}\n")
-                append("$status · due ${dayString(l.dueDay)}")
-                if (!l.remindersOn) append(" · reminders off")
-            }
-        }) { i -> loanActions(loans[i]) }
-    }
-
-    private fun dueLabel(dueDay: Long): String {
-        val days = dueDay - today()
-        return when {
-            days < 0 -> "OVERDUE ${-days} day(s)"
-            days == 0L -> "DUE TODAY"
-            else -> "in $days day(s)"
+        setRows(rows, R.string.empty_loans_title, R.string.empty_loans_text, R.string.add_loan_title) {
+            Forms.loan(this, null) { id -> openLoan(id) }
         }
     }
 
     private fun showReview() {
         val items = db.listUnknown()
-        summary.text = if (items.isEmpty()) {
-            "Nothing to review. Money SMS the app can't read will show here."
-        } else {
-            "${items.size} money SMS not understood. Copy them (hide numbers) so a rule can be added."
-        }
-        setItems(items.map { "${it.sender} · ${timeString(it.ts)}\n${it.body.take(120)}" }) { i ->
-            val u = items[i]
-            AlertDialog.Builder(this)
-                .setTitle(u.sender)
-                .setMessage(u.body)
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Copy") { _, _ ->
-                    getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("sms", u.body))
-                    toast("Copied")
-                }
-                .setNegativeButton("Dismiss") { _, _ -> db.deleteUnknown(u.id); refresh() }
-                .show()
-        }
-    }
-
-    // ---------- loans ----------
-
-    private fun loanActions(l: Loan) {
-        val options = arrayOf(
-            "Record repayment",
-            "Send SMS reminder now",
-            "Email reminder",
-            if (l.remindersOn) "Turn auto reminders OFF" else "Turn auto reminders ON",
-            "Delete loan",
+        header(
+            getString(R.string.h_review),
+            items.size.toString(),
+            if (items.isEmpty()) getString(R.string.h_review_none) else getString(R.string.h_review_some),
+            null,
         )
-        AlertDialog.Builder(this)
-            .setTitle("${l.name}${if (l.phone.isNotBlank()) " · ${l.phone}" else ""}")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> repayDialog(l)
-                    1 -> smsReminder(l)
-                    2 -> emailReminder(l)
-                    3 -> { db.setReminders(l.id, !l.remindersOn); refresh() }
-                    4 -> confirm("Delete the loan for ${l.name}?") { db.deleteLoan(l.id); refresh() }
-                }
+        setRows(items.map { Row.UnknownRow(it) }, R.string.empty_review_title, R.string.empty_review_text, null, null)
+    }
+
+    // ---------- send tab ----------
+
+    private fun showSend() {
+        header(getString(R.string.h_send), null, getString(R.string.h_send_sub), null)
+        empty.visibility = View.GONE
+        val sims = Sims.list(this)
+        val chosen = sims.firstOrNull { it.subId == Prefs.simId(this) }
+        findViewById<TextView>(R.id.sendSim).text =
+            chosen?.let { getString(R.string.sends_from, it.label) } ?: getString(R.string.sends_from_default)
+    }
+
+    private fun setupSend() {
+        val phone = findViewById<EditText>(R.id.sendPhone)
+        val text = findViewById<EditText>(R.id.sendText)
+        val count = findViewById<TextView>(R.id.sendCount)
+        findViewById<ImageButton>(R.id.sendPick).setOnClickListener { pickContact { _, p -> phone.setText(p) } }
+        text.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (s.isNullOrEmpty()) { count.text = ""; return }
+                val r = SmsMessage.calculateLength(s, false)
+                count.text = getString(R.string.sms_count, r[0], r[2])
             }
-            .show()
-    }
-
-    private fun repayDialog(l: Loan) {
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            hint = "Amount (owed: ${l.remaining.tk()})"
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Repayment from ${l.name}")
-            .setView(input)
-            .setPositiveButton("Save") { _, _ ->
-                val amount = input.text.toString().replace(",", "").toDoubleOrNull()
-                if (amount == null || amount <= 0) toast("Enter an amount") else {
-                    db.addRepayment(l.id, amount, null)
-                    refresh()
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun smsReminder(l: Loan) {
-        if (l.phone.isBlank()) { toast("This loan has no phone number"); return }
-        val text = Prefs.reminderText(this, l)
-        AlertDialog.Builder(this)
-            .setTitle("Send to ${l.phone}?")
-            .setMessage(text)
-            .setPositiveButton("Send") { _, _ ->
-                val ok = SmsSender.send(this, l.phone, text)
-                db.logReminder(l.id, "sms", ok, text)
-                if (ok) db.markReminded(l.id, today())
-                toast(if (ok) "Reminder sent" else "Could not send SMS (check permission/SIM)")
-                refresh()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun emailReminder(l: Loan) {
-        if (l.email.isBlank()) { toast("This loan has no email"); return }
-        val text = Prefs.reminderText(this, l)
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
-            putExtra(Intent.EXTRA_EMAIL, arrayOf(l.email))
-            putExtra(Intent.EXTRA_SUBJECT, "Payment reminder")
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        try {
-            startActivity(intent)
-            db.logReminder(l.id, "email", true, text)
-        } catch (e: ActivityNotFoundException) {
-            toast("No email app found")
-        }
-    }
-
-    private fun loanDialog() {
-        val view = layoutInflater.inflate(R.layout.dialog_loan, null)
-        val name = view.findViewById<EditText>(R.id.loanName)
-        val phone = view.findViewById<EditText>(R.id.loanPhone)
-        val email = view.findViewById<EditText>(R.id.loanEmail)
-        val amount = view.findViewById<EditText>(R.id.loanAmount)
-        val dueBtn = view.findViewById<Button>(R.id.loanDue)
-        val note = view.findViewById<EditText>(R.id.loanNote)
-        var dueDay = today() + 30
-        dueBtn.text = "Due: ${dayString(dueDay)}"
-        dueBtn.setOnClickListener {
-            val d = LocalDate.ofEpochDay(dueDay)
-            DatePickerDialog(this, { _, y, m, day ->
-                dueDay = LocalDate.of(y, m + 1, day).toEpochDay()
-                dueBtn.text = "Due: ${dayString(dueDay)}"
-            }, d.year, d.monthValue - 1, d.dayOfMonth).show()
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Money I lent")
-            .setView(view)
-            .setPositiveButton("Save", null)
-            .setNegativeButton("Cancel", null)
-            .show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val n = name.text.toString().trim()
-            val a = amount.text.toString().replace(",", "").toDoubleOrNull()
+        })
+        findViewById<Button>(R.id.sendBtn).setOnClickListener {
+            val to = phone.text.toString().trim()
+            val msg = text.text.toString().trim()
             when {
-                n.isEmpty() -> toast("Enter a name")
-                a == null || a <= 0 -> toast("Enter the amount")
-                else -> {
-                    val p = phone.text.toString().trim().let { if (it.isEmpty()) "" else SmsParser.normalizePhone(it) }
-                    db.addLoan(n, p, email.text.toString().trim(), a, dueDay, note.text.toString().trim())
-                    dialog.dismiss()
-                    refresh()
+                to.isEmpty() -> { phone.error = getString(R.string.err_phone); phone.requestFocus() }
+                msg.isEmpty() -> { text.error = getString(R.string.err_message); text.requestFocus() }
+                else -> confirm(getString(R.string.confirm_send, to), getString(R.string.send_sms)) {
+                    if (SmsSender.send(this, to, msg)) {
+                        toast(getString(R.string.sms_sent))
+                        text.setText("")
+                    } else {
+                        toast(getString(R.string.sms_failed))
+                    }
                 }
             }
         }
     }
 
-    // ---------- send SMS ----------
+    // ---------- row actions ----------
 
-    private fun sendManual() {
-        val phoneView = findViewById<EditText>(R.id.sendPhone)
-        val textView = findViewById<EditText>(R.id.sendText)
-        val phone = phoneView.text.toString().trim()
-        val text = textView.text.toString().trim()
-        if (phone.isEmpty() || text.isEmpty()) { toast("Enter number and message"); return }
-        confirm("Send this SMS to $phone?") {
-            if (SmsSender.send(this, phone, text)) {
-                toast("SMS sent")
-                textView.setText("")
-            } else {
-                toast("Could not send SMS (check permission/SIM)")
-            }
+    private fun onRowClick(row: Row) {
+        when (row) {
+            is Row.TxnRow -> Forms.txnDetail(this, row.txn, row.loanName) { refresh() }
+            is Row.LoanRow -> openLoan(row.loan.id)
+            is Row.UnknownRow -> reviewActions(row)
+            is Row.Notice -> showGaps(row.gaps)
+            else -> Unit
         }
     }
 
-    // ---------- settings ----------
+    private fun openLoan(id: Long) {
+        startActivity(Intent(this, LoanActivity::class.java).putExtra(LoanActivity.EXTRA_ID, id))
+    }
 
-    private fun settingsDialog() {
-        val view = layoutInflater.inflate(R.layout.dialog_settings, null)
-        val name = view.findViewById<EditText>(R.id.setName).apply { setText(Prefs.myName(this@MainActivity)) }
-        val bkash = view.findViewById<EditText>(R.id.setBkash).apply { setText(Prefs.myBkash(this@MainActivity)) }
-        val template = view.findViewById<EditText>(R.id.setTemplate).apply { setText(Prefs.template(this@MainActivity)) }
+    private fun reviewActions(row: Row.UnknownRow) {
+        val u = row.sms
         AlertDialog.Builder(this)
-            .setTitle("Settings")
-            .setView(view)
-            .setPositiveButton("Save") { _, _ ->
-                Prefs.save(this, name.text.toString(), bkash.text.toString(), template.text.toString())
-                toast("Saved")
+            .setTitle(u.sender)
+            .setMessage(u.body)
+            .setPositiveButton(R.string.review_add) { _, _ ->
+                Forms.newTxn(this, Forms.FromSms(u.sender, u.body, u.ts, u.id)) { refresh() }
             }
-            .setNeutralButton("Reset message") { _, _ ->
-                Prefs.save(this, name.text.toString(), bkash.text.toString(), Prefs.DEFAULT_TEMPLATE)
-                toast("Reminder message reset")
+            .setNeutralButton(R.string.copy) { _, _ ->
+                getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("sms", u.body))
+                toast(getString(R.string.copied))
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.dismiss) { _, _ -> db.deleteUnknown(u.id); refresh() }
             .show()
     }
 
-    // ---------- helpers ----------
-
-    private fun confirm(message: String, onYes: () -> Unit) {
+    private fun showGaps(gaps: List<BalanceGap>) {
+        val text = buildString {
+            append(getString(R.string.gaps_explain)).append("\n\n")
+            for (g in gaps.take(12)) {
+                append(getString(
+                    R.string.gap_line, g.source, dayShort(epochDayOf(g.ts)),
+                    Ui.money(g.expected), Ui.money(g.actual),
+                    (if (g.difference < 0) "−" else "+") + Ui.money(kotlin.math.abs(g.difference)),
+                )).append("\n\n")
+            }
+        }.trim()
         AlertDialog.Builder(this)
-            .setMessage(message)
-            .setPositiveButton("Yes") { _, _ -> onYes() }
-            .setNegativeButton("No", null)
+            .setTitle(R.string.gaps_title)
+            .setMessage(text)
+            .setPositiveButton(R.string.add_txn_title) { _, _ -> Forms.newTxn(this, null) { refresh() } }
+            .setNegativeButton(R.string.close, null)
             .show()
     }
-
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
     companion object {
         private const val REQ_PERMS = 1
-        private const val MENU_IMPORT = 1
-        private const val MENU_REMIND = 2
-        private const val MENU_SETTINGS = 3
+        private const val STATE_TAB = "tab"
+    }
+}
+
+/** Fills the spending card's rows. */
+internal fun bindSpending(container: LinearLayout, data: List<Pair<String, Double>>) {
+    val ctx = container.context
+    container.removeAllViews()
+    val max = data.maxOfOrNull { it.second } ?: return
+    val inflater = android.view.LayoutInflater.from(ctx)
+    for ((key, amount) in data.take(5)) {
+        val v = inflater.inflate(R.layout.item_spend, container, false)
+        v.findViewById<TextView>(R.id.spendLabel).text = Ui.categoryLabel(ctx, key)
+        v.findViewById<TextView>(R.id.spendAmount).text = Ui.money(amount)
+        v.findViewById<android.widget.ProgressBar>(R.id.spendBar).progress = (amount / max * 1000).toInt().coerceIn(8, 1000)
+        container.addView(v)
     }
 }

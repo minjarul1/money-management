@@ -87,4 +87,11 @@ class SmsParserTest {
         assertEquals("01711000000", SmsParser.normalizePhone("01711000000"))
         assertEquals("16216", SmsParser.normalizePhone("16216"))
     }
+
+    @Test fun reviewHelpersFindAmountAndPhone() {
+        val body = "Tk 1,250.00 transferred to 01711000000. Fee Tk 5.00. Balance Tk 300.00"
+        assertEquals(1250.0, SmsParser.firstAmount(body)!!, 0.001)
+        assertEquals("01711000000", SmsParser.firstPhone(body))
+        assertEquals(null, SmsParser.firstPhone("no number here"))
+    }
 }

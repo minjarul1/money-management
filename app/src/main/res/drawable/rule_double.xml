@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The two marigold lines ruled under a khata's header: the app's signature. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="@color/paper" /></item>
+    <item android:height="2dp" android:gravity="top"><color android:color="@color/marigold" /></item>
+    <item android:height="1dp" android:top="4dp" android:gravity="top"><color android:color="@color/marigold" /></item>
+</layer-list>

@@ -6,8 +6,12 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.moneymanager.app.sms.ParsedTxn
+import com.moneymanager.app.sms.TxnType
+import com.moneymanager.app.util.BalPoint
+import com.moneymanager.app.util.Categories
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 data class Txn(
     val id: Long,
@@ -19,10 +23,16 @@ data class Txn(
     val balance: Double?,
     val counterparty: String?,
     val trxId: String?,
+    val sender: String,
     val body: String,
     val ts: Long,
     val loanId: Long?,
-)
+    val category: String?,
+    val note: String,
+) {
+    /** Entered by hand (not read from an SMS). */
+    val isManual: Boolean get() = sender == Db.MANUAL_SENDER
+}
 
 data class Loan(
     val id: Long,
@@ -35,16 +45,23 @@ data class Loan(
     val note: String,
     val remindersOn: Boolean,
     val lastReminderDay: Long?,
+    val createdTs: Long,
 ) {
     val remaining: Double get() = (amount - paid).coerceAtLeast(0.0)
     val isPaid: Boolean get() = remaining < 0.01
 }
+
+data class Repayment(val id: Long, val loanId: Long, val amount: Double, val ts: Long, val fromSms: Boolean)
+
+/** status: sending → sent → delivered, or failed. */
+data class ReminderEntry(val id: Long, val loanId: Long, val ts: Long, val channel: String, val status: String, val message: String)
 
 data class UnknownSms(val id: Long, val sender: String, val body: String, val ts: Long)
 
 class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", null, VERSION) {
 
     override fun onCreate(db: SQLiteDatabase) {
+        // Version 1 schema, then every migration: fresh installs and upgrades end up identical.
         db.execSQL(
             """CREATE TABLE txns(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,16 +97,38 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 sender TEXT NOT NULL, body TEXT NOT NULL, ts INTEGER NOT NULL, msg_key TEXT NOT NULL UNIQUE)"""
         )
+        onUpgrade(db, 1, VERSION)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Add migrations here, one `if (oldVersion < N)` block per version. Never drop user data.
+        // One `if (oldVersion < N)` block per version. Never drop user data.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE txns ADD COLUMN category TEXT")
+            db.execSQL("ALTER TABLE txns ADD COLUMN note TEXT NOT NULL DEFAULT ''")
+            db.execSQL("CREATE TABLE category_rules(counterparty TEXT PRIMARY KEY, category TEXT NOT NULL)")
+            db.execSQL("ALTER TABLE reminder_log ADD COLUMN status TEXT NOT NULL DEFAULT 'sent'")
+            db.execSQL("UPDATE reminder_log SET status = 'failed' WHERE ok = 0")
+            // Give existing transactions the same first guess new ones get (see Categories.guess).
+            db.execSQL(
+                """UPDATE txns SET category = CASE
+                     WHEN loan_id IS NOT NULL THEN 'loan'
+                     WHEN lower(body) LIKE '%salary%' THEN 'salary'
+                     WHEN type = 'RECHARGE' THEN 'recharge'
+                     WHEN type = 'BILL' THEN 'bills'
+                     WHEN type IN ('CASH_OUT', 'CASH_IN') THEN 'cash'
+                     WHEN type IN ('SEND', 'RECEIVED', 'ADD_MONEY') THEN 'transfer'
+                     WHEN type = 'PAYMENT' THEN 'shopping'
+                     ELSE 'other' END
+                   WHERE category IS NULL"""
+            )
+        }
     }
 
     // ---------- transactions ----------
 
     /** Returns the new row id, or -1 if this SMS / TrxID was already saved. */
     fun insertTxn(p: ParsedTxn, sender: String, body: String, ts: Long): Long {
+        val category = p.counterparty?.let { categoryRule(it) } ?: Categories.guess(p.type, body)
         val v = ContentValues().apply {
             put("source", p.source)
             put("type", p.type.name)
@@ -103,35 +142,115 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
             put("body", body)
             put("ts", ts)
             put("msg_key", msgKey(sender, body))
+            put("category", category)
         }
         return writableDatabase.insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE)
     }
 
-    fun listTxns(limit: Int = 500): List<Txn> =
-        readableDatabase.rawQuery("SELECT * FROM txns ORDER BY ts DESC LIMIT $limit", null).use { c ->
+    /**
+     * A transaction typed in by hand, or one made from a Review SMS ([sender] + [body] given:
+     * then the usual sender|body de-duplication applies).
+     */
+    fun insertManualTxn(
+        source: String, type: TxnType, amount: Double, counterparty: String?, note: String,
+        category: String, ts: Long, sender: String? = null, body: String? = null,
+    ): Long {
+        val v = ContentValues().apply {
+            put("source", source)
+            put("type", type.name)
+            put("direction", type.direction)
+            put("amount", amount)
+            put("counterparty", counterparty?.takeIf { it.isNotBlank() })
+            put("sender", sender ?: MANUAL_SENDER)
+            put("body", body ?: "")
+            put("ts", ts)
+            put("msg_key", if (sender != null && body != null) msgKey(sender, body) else "$MANUAL_SENDER|${UUID.randomUUID()}")
+            put("category", category)
+            put("note", note)
+        }
+        return writableDatabase.insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    fun listTxns(limit: Int = 1000): List<Txn> =
+        readableDatabase.rawQuery("SELECT * FROM txns ORDER BY ts DESC, id DESC LIMIT $limit", null).use { c ->
+            buildList { while (c.moveToNext()) add(c.toTxn()) }
+        }
+
+    fun getTxn(id: Long): Txn? =
+        readableDatabase.rawQuery("SELECT * FROM txns WHERE id = ?", arrayOf(id.toString()))
+            .use { c -> if (c.moveToFirst()) c.toTxn() else null }
+
+    /** Only hand-entered transactions can be deleted (SMS ones would come back on the next import). */
+    fun deleteManualTxn(id: Long) {
+        writableDatabase.delete("txns", "id = ? AND sender = ?", arrayOf(id.toString(), MANUAL_SENDER))
+    }
+
+    fun updateNote(id: Long, note: String) {
+        writableDatabase.execSQL("UPDATE txns SET note = ? WHERE id = ?", arrayOf<Any>(note.trim(), id))
+    }
+
+    /**
+     * Sets a category and learns from it: future (and past) transactions with the same
+     * counterparty get the same category.
+     */
+    fun setCategory(txnId: Long, category: String) {
+        val db = writableDatabase
+        val counterparty = getTxn(txnId)?.counterparty
+        db.beginTransaction()
+        try {
+            db.execSQL("UPDATE txns SET category = ? WHERE id = ?", arrayOf<Any>(category, txnId))
+            if (!counterparty.isNullOrBlank()) {
+                db.execSQL(
+                    "INSERT OR REPLACE INTO category_rules(counterparty, category) VALUES(?, ?)",
+                    arrayOf<Any>(counterparty, category),
+                )
+                db.execSQL("UPDATE txns SET category = ? WHERE counterparty = ?", arrayOf<Any>(category, counterparty))
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun categoryRule(counterparty: String): String? =
+        readableDatabase.rawQuery("SELECT category FROM category_rules WHERE counterparty = ?", arrayOf(counterparty))
+            .use { c -> if (c.moveToFirst()) c.getString(0) else null }
+
+    private fun monthStart(): Long =
+        LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    /** (money in, money out incl. fees) since the 1st of this month. */
+    fun monthTotals(): Pair<Double, Double> =
+        readableDatabase.rawQuery(
+            """SELECT COALESCE(SUM(CASE WHEN direction > 0 THEN amount END), 0),
+                      COALESCE(SUM(CASE WHEN direction < 0 THEN amount + fee END), 0)
+               FROM txns WHERE ts >= ?""",
+            arrayOf(monthStart().toString()),
+        ).use { c -> if (c.moveToFirst()) c.getDouble(0) to c.getDouble(1) else 0.0 to 0.0 }
+
+    /** Money out this month by category key, biggest first. */
+    fun monthSpendingByCategory(): List<Pair<String, Double>> =
+        readableDatabase.rawQuery(
+            """SELECT COALESCE(category, 'other'), SUM(amount + fee) AS total FROM txns
+               WHERE direction < 0 AND ts >= ? GROUP BY 1 ORDER BY total DESC""",
+            arrayOf(monthStart().toString()),
+        ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0) to c.getDouble(1)) } }
+
+    /** SMS transactions for the balance check (hand-entered ones have no balance). */
+    fun balancePoints(): List<BalPoint> =
+        readableDatabase.rawQuery(
+            "SELECT id, source, direction, amount, fee, balance, ts FROM txns WHERE sender != ? ORDER BY ts",
+            arrayOf(MANUAL_SENDER),
+        ).use { c ->
             buildList {
                 while (c.moveToNext()) add(
-                    Txn(
-                        id = c.long("id"), source = c.str("source"), type = c.str("type"),
-                        direction = c.int("direction"), amount = c.dbl("amount"), fee = c.dbl("fee"),
-                        balance = c.optDbl("balance"), counterparty = c.optStr("counterparty"),
-                        trxId = c.optStr("trx_id"), body = c.str("body"), ts = c.long("ts"),
-                        loanId = c.optLong("loan_id"),
+                    BalPoint(
+                        c.getLong(0), c.getString(1), c.getInt(2), c.getDouble(3), c.getDouble(4),
+                        if (c.isNull(5)) null else c.getDouble(5), c.getLong(6),
                     )
                 )
             }
         }
-
-    /** (money in, money out incl. fees) since the 1st of this month. */
-    fun monthTotals(): Pair<Double, Double> {
-        val start = LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        return readableDatabase.rawQuery(
-            """SELECT COALESCE(SUM(CASE WHEN direction > 0 THEN amount END), 0),
-                      COALESCE(SUM(CASE WHEN direction < 0 THEN amount + fee END), 0)
-               FROM txns WHERE ts >= ?""",
-            arrayOf(start.toString()),
-        ).use { c -> if (c.moveToFirst()) c.getDouble(0) to c.getDouble(1) else 0.0 to 0.0 }
-    }
 
     // ---------- review queue ----------
 
@@ -147,6 +266,9 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
             buildList { while (c.moveToNext()) add(UnknownSms(c.long("id"), c.str("sender"), c.str("body"), c.long("ts"))) }
         }
 
+    fun countUnknown(): Int =
+        readableDatabase.rawQuery("SELECT COUNT(*) FROM unknown_sms", null).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
     fun deleteUnknown(id: Long) {
         writableDatabase.delete("unknown_sms", "id = ?", arrayOf(id.toString()))
     }
@@ -160,6 +282,18 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         }
         return writableDatabase.insert("loans", null, v)
     }
+
+    fun updateLoan(id: Long, name: String, phone: String, email: String, amount: Double, dueDay: Long, note: String) {
+        val v = ContentValues().apply {
+            put("name", name); put("phone", phone); put("email", email); put("amount", amount)
+            put("due_day", dueDay); put("note", note)
+        }
+        writableDatabase.update("loans", v, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun getLoan(id: Long): Loan? =
+        readableDatabase.rawQuery("SELECT * FROM loans WHERE id = ?", arrayOf(id.toString()))
+            .use { c -> if (c.moveToFirst()) c.toLoan() else null }
 
     /** Open loans first (earliest due first), then paid ones. */
     fun listLoans(): List<Loan> =
@@ -184,13 +318,25 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
             }
             if (db.insertWithOnConflict("repayments", null, v, SQLiteDatabase.CONFLICT_IGNORE) < 0) return false
             db.execSQL("UPDATE loans SET paid = paid + ? WHERE id = ?", arrayOf<Any>(amount, loanId))
-            if (txnId != null) db.execSQL("UPDATE txns SET loan_id = ? WHERE id = ?", arrayOf<Any>(loanId, txnId))
+            if (txnId != null) {
+                db.execSQL("UPDATE txns SET loan_id = ?, category = 'loan' WHERE id = ?", arrayOf<Any>(loanId, txnId))
+            }
             db.setTransactionSuccessful()
             return true
         } finally {
             db.endTransaction()
         }
     }
+
+    fun listRepayments(loanId: Long): List<Repayment> =
+        readableDatabase.rawQuery("SELECT * FROM repayments WHERE loan_id = ? ORDER BY ts DESC", arrayOf(loanId.toString()))
+            .use { c ->
+                buildList {
+                    while (c.moveToNext()) add(
+                        Repayment(c.long("id"), c.long("loan_id"), c.dbl("amount"), c.long("ts"), c.optLong("txn_id") != null)
+                    )
+                }
+            }
 
     fun setReminders(loanId: Long, on: Boolean) {
         writableDatabase.execSQL("UPDATE loans SET reminders_on = ? WHERE id = ?", arrayOf<Any>(if (on) 1 else 0, loanId))
@@ -202,28 +348,65 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
 
     fun deleteLoan(loanId: Long) {
         val db = writableDatabase
-        db.delete("repayments", "loan_id = ?", arrayOf(loanId.toString()))
-        db.delete("reminder_log", "loan_id = ?", arrayOf(loanId.toString()))
-        db.execSQL("UPDATE txns SET loan_id = NULL WHERE loan_id = ?", arrayOf<Any>(loanId))
-        db.delete("loans", "id = ?", arrayOf(loanId.toString()))
+        db.beginTransaction()
+        try {
+            db.delete("repayments", "loan_id = ?", arrayOf(loanId.toString()))
+            db.delete("reminder_log", "loan_id = ?", arrayOf(loanId.toString()))
+            db.execSQL("UPDATE txns SET loan_id = NULL WHERE loan_id = ?", arrayOf<Any>(loanId))
+            db.delete("loans", "id = ?", arrayOf(loanId.toString()))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
-    fun logReminder(loanId: Long, channel: String, ok: Boolean, message: String) {
+    // ---------- reminder log ----------
+
+    /** Writes a reminder_log row and returns its id (used to record sent/delivered status later). */
+    fun logReminder(loanId: Long, channel: String, status: String, message: String): Long {
         val v = ContentValues().apply {
             put("loan_id", loanId); put("ts", System.currentTimeMillis()); put("channel", channel)
-            put("ok", if (ok) 1 else 0); put("message", message)
+            put("ok", if (status == STATUS_FAILED) 0 else 1); put("status", status); put("message", message)
         }
-        writableDatabase.insert("reminder_log", null, v)
+        return writableDatabase.insert("reminder_log", null, v)
     }
+
+    /** Moves a reminder forward (sending → sent → delivered); failed always wins. */
+    fun updateReminderStatus(id: Long, status: String) {
+        writableDatabase.execSQL(
+            """UPDATE reminder_log SET status = ?, ok = ? WHERE id = ? AND
+               (CASE status WHEN 'sending' THEN 0 WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 ELSE 3 END) < ?""",
+            arrayOf<Any>(status, if (status == STATUS_FAILED) 0 else 1, id, rank(status)),
+        )
+    }
+
+    fun listReminderLog(loanId: Long): List<ReminderEntry> =
+        readableDatabase.rawQuery("SELECT * FROM reminder_log WHERE loan_id = ? ORDER BY ts DESC", arrayOf(loanId.toString()))
+            .use { c ->
+                buildList {
+                    while (c.moveToNext()) add(
+                        ReminderEntry(c.long("id"), c.long("loan_id"), c.long("ts"), c.str("channel"), c.str("status"), c.str("message"))
+                    )
+                }
+            }
 
     // ---------- helpers ----------
 
-    private fun msgKey(sender: String, body: String) = sender.trim().uppercase() + "|" + body.trim()
+    internal fun msgKey(sender: String, body: String) = sender.trim().uppercase() + "|" + body.trim()
+
+    private fun Cursor.toTxn() = Txn(
+        id = long("id"), source = str("source"), type = str("type"),
+        direction = int("direction"), amount = dbl("amount"), fee = dbl("fee"),
+        balance = optDbl("balance"), counterparty = optStr("counterparty"),
+        trxId = optStr("trx_id"), sender = str("sender"), body = str("body"), ts = long("ts"),
+        loanId = optLong("loan_id"), category = optStr("category"), note = str("note"),
+    )
 
     private fun Cursor.toLoan() = Loan(
         id = long("id"), name = str("name"), phone = str("phone"), email = str("email"),
         amount = dbl("amount"), paid = dbl("paid"), dueDay = long("due_day"), note = str("note"),
         remindersOn = int("reminders_on") == 1, lastReminderDay = optLong("last_reminder_day"),
+        createdTs = long("created_ts"),
     )
 
     private fun Cursor.col(n: String) = getColumnIndexOrThrow(n)
@@ -236,7 +419,17 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
     private fun Cursor.optDbl(n: String): Double? = col(n).let { if (isNull(it)) null else getDouble(it) }
 
     companion object {
-        private const val VERSION = 1
+        private const val VERSION = 2
+        const val MANUAL_SENDER = "manual"
+
+        const val STATUS_SENDING = "sending"
+        const val STATUS_SENT = "sent"
+        const val STATUS_DELIVERED = "delivered"
+        const val STATUS_FAILED = "failed"
+
+        private fun rank(status: String) = when (status) {
+            STATUS_SENDING -> 0; STATUS_SENT -> 1; STATUS_DELIVERED -> 2; else -> 3
+        }
 
         @Volatile private var instance: Db? = null
 

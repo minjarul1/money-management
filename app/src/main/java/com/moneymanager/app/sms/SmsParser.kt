@@ -104,6 +104,12 @@ object SmsParser {
         return ParsedTxn(source, type, amount, fee, balance, counterparty, trxId)
     }
 
+    /** The main amount of any money SMS (used to prefill a Review item), or null. */
+    fun firstAmount(body: String): Double? = mainAmount(body)
+
+    /** First Bangladeshi mobile number in the text, as 01XXXXXXXXX. */
+    fun firstPhone(text: String): String? = PHONE.find(text)?.groupValues?.get(1)
+
     /** First amount that is not a fee or a balance. */
     private fun mainAmount(body: String): Double? {
         for (m in AMOUNT.findAll(body)) {

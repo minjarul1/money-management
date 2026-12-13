@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_txns">টাকা</string>
+    <string name="tab_loans">ধার</string>
+    <string name="tab_review">যাচাই</string>
+    <string name="tab_send">এসএমএস</string>
+    <string name="settings">সেটিংস</string>
+    <string name="back">পেছনে</string>
+    <string name="edit">সম্পাদনা</string>
+
+    <string name="h_spent_month">এই মাসে খরচ</string>
+    <string name="h_received">আয় %1$s</string>
+    <string name="h_left">বাকি %1$s</string>
+    <string name="h_owed">আপনি পাবেন</string>
+    <string name="h_open_loans">চলতি ধার: %1$d</string>
+    <string name="h_overdue">মেয়াদ পেরিয়েছে: %1$d</string>
+    <string name="h_none_overdue">কোনোটির মেয়াদ পেরোয়নি</string>
+    <string name="h_review">যাচাই করার মেসেজ</string>
+    <string name="h_review_none">সব টাকার এসএমএস পড়া হয়েছে</string>
+    <string name="h_review_some">যে টাকার এসএমএস অ্যাপ পড়তে পারেনি</string>
+    <string name="h_send">আপনার সিম থেকে এসএমএস পাঠান</string>
+    <string name="h_send_sub">সাধারণ এসএমএস ব্যালেন্স থেকে কাটবে</string>
+
+    <string name="today">আজ</string>
+    <string name="yesterday">গতকাল</string>
+    <string name="spending_title">এই মাসে টাকা কোথায় গেল</string>
+    <plurals name="gaps_notice">
+        <item quantity="one">%1$d বার ব্যালেন্স মেলেনি। হয়তো কোনো এসএমএস আসেনি।</item>
+        <item quantity="other">%1$d বার ব্যালেন্স মেলেনি। হয়তো কোনো এসএমএস আসেনি।</item>
+    </plurals>
+    <string name="gaps_title">ব্যালেন্স যাচাই</string>
+    <string name="gaps_explain">এই মেসেজগুলোর পর এসএমএস-এর ব্যালেন্স আগের এসএমএস ও লেনদেনের হিসাবের সাথে মেলেনি। হয়তো কোনো মেসেজ আসেনি বা মুছে গেছে। জানলে হাতে লিখে যোগ করুন।</string>
+    <string name="gap_line">%1$s, %2$s\nহওয়ার কথা %3$s, এসএমএস-এ %4$s (%5$s)</string>
+    <string name="tag_repayment">ধার ফেরত</string>
+    <string name="empty_money_title">এখনো কোনো লেনদেন নেই</string>
+    <string name="empty_money_text">গত ৬ মাসের বিকাশ, নগদ, রকেট ও ব্যাংকের এসএমএস পড়ুন, অথবা + বোতাম দিয়ে নগদ খরচ যোগ করুন।</string>
+    <string name="import_sms">গত ৬ মাসের এসএমএস পড়ুন</string>
+
+    <string name="add_txn_title">লেনদেন যোগ করুন</string>
+    <string name="review_to_txn_title">লেনদেন হিসেবে রাখুন</string>
+    <string name="money_out">খরচ</string>
+    <string name="money_in">আয়</string>
+    <string name="label_amount">পরিমাণ (৳)</string>
+    <string name="label_category">খাত</string>
+    <string name="label_paid_with">ওয়ালেট বা ব্যাংক</string>
+    <string name="label_party">ব্যক্তি বা দোকান</string>
+    <string name="label_date">তারিখ</string>
+    <string name="label_note">নোট</string>
+    <string name="label_sms">মূল এসএমএস</string>
+    <string name="hint_optional">ঐচ্ছিক</string>
+    <string name="src_cash">নগদ টাকা</string>
+    <string name="src_bank">ব্যাংক</string>
+    <string name="txn_saved">লেনদেন রাখা হয়েছে</string>
+    <string name="txn_duplicate">এই লেনদেন আগেই রাখা আছে</string>
+    <string name="meta_from">প্রেরক %1$s</string>
+    <string name="meta_to">প্রাপক %1$s</string>
+    <string name="meta_fee">চার্জ %1$s</string>
+    <string name="meta_balance">পরের ব্যালেন্স %1$s</string>
+    <string name="meta_trx">TrxID %1$s</string>
+    <string name="meta_loan">%1$s-এর ধার ফেরত</string>
+    <string name="meta_manual">হাতে লেখা</string>
+    <string name="category_learned">রাখা হয়েছে। %1$s-এর সাথে পরের লেনদেনেও এই খাত বসবে।</string>
+    <string name="confirm_delete_txn">এই লেনদেন মুছবেন?</string>
+
+    <string name="type_received">প্রাপ্ত</string>
+    <string name="type_cash_in">ক্যাশ ইন</string>
+    <string name="type_add_money">অ্যাড মানি</string>
+    <string name="type_credit">জমা</string>
+    <string name="type_send">সেন্ড মানি</string>
+    <string name="type_cash_out">ক্যাশ আউট</string>
+    <string name="type_payment">পেমেন্ট</string>
+    <string name="type_recharge">রিচার্জ</string>
+    <string name="type_bill">বিল</string>
+    <string name="type_debit">খরচ</string>
+
+    <string-array name="category_labels">
+        <item>খাবার</item>
+        <item>কেনাকাটা</item>
+        <item>বিল</item>
+        <item>মোবাইল রিচার্জ</item>
+        <item>যাতায়াত</item>
+        <item>পরিবার</item>
+        <item>বেতন</item>
+        <item>ধার</item>
+        <item>নগদ</item>
+        <item>টাকা পাঠানো</item>
+        <item>চিকিৎসা</item>
+        <item>পড়াশোনা</item>
+        <item>অন্যান্য</item>
+    </string-array>
+
+    <string name="add_loan_title">ধার যোগ করুন</string>
+    <string name="edit_loan_title">ধার সম্পাদনা</string>
+    <string name="label_who">কাকে ধার দিলেন?</string>
+    <string name="label_due">কবের মধ্যে ফেরত দেবে</string>
+    <string name="label_phone">মোবাইল নম্বর (এসএমএস রিমাইন্ডারের জন্য)</string>
+    <string name="label_email">ইমেইল</string>
+    <string name="hint_name">নাম</string>
+    <string name="pick_contact">কন্টাক্ট থেকে বাছুন</string>
+    <string name="err_name">নাম লিখুন</string>
+    <string name="err_amount">পরিমাণ লিখুন</string>
+    <string name="status_paid">ফেরত পেয়েছেন</string>
+    <plurals name="status_overdue">
+        <item quantity="one">%1$d দিন পেরিয়েছে</item>
+        <item quantity="other">%1$d দিন পেরিয়েছে</item>
+    </plurals>
+    <string name="status_due_today">আজ ফেরত দেওয়ার দিন</string>
+    <plurals name="status_due_in">
+        <item quantity="one">%1$d দিন বাকি</item>
+        <item quantity="other">%1$d দিন বাকি</item>
+    </plurals>
+    <string name="loan_of_total">মোট %1$s</string>
+    <string name="loan_settled">শোধ হয়েছে</string>
+    <string name="paid_back">ফেরত পেয়েছেন</string>
+    <string name="empty_loans_title">কারো কাছে টাকা পাওনা নেই</string>
+    <string name="empty_loans_text">কাউকে ধার দিলে এখানে লিখে রাখুন। সময় হলে অ্যাপ ভদ্রভাবে এসএমএস দিয়ে মনে করিয়ে দেবে।</string>
+
+    <string name="loan_left_label">এখনো পাবেন</string>
+    <string name="loan_paid_label">পুরো টাকা ফেরত পেয়েছেন</string>
+    <string name="loan_paid_of">%2$s-এর মধ্যে %1$s ফেরত</string>
+    <string name="record_repayment">ফেরত পাওয়া টাকা লিখুন</string>
+    <string name="remind_sms">এসএমএস রিমাইন্ডার</string>
+    <string name="remind_email">ইমেইল রিমাইন্ডার</string>
+    <string name="auto_reminders">স্বয়ংক্রিয় রিমাইন্ডার</string>
+    <string name="auto_reminders_help">ফেরতের তারিখের ৩ দিন আগে, সেদিন, আর মেয়াদ পেরোলে সপ্তাহে একবার ভদ্র এসএমএস। সকাল ১০টায় যায়, রাতে কখনো না।</string>
+    <string name="auto_help_paid">এই ধার শোধ হয়েছে, তাই রিমাইন্ডার বন্ধ।</string>
+    <string name="auto_help_no_phone">রিমাইন্ডার পাঠাতে মোবাইল নম্বর যোগ করুন।</string>
+    <string name="contact_phone">মোবাইল: %1$s</string>
+    <string name="contact_email">ইমেইল: %1$s</string>
+    <string name="contact_note">নোট: %1$s</string>
+    <string name="history">ইতিহাস</string>
+    <string name="ev_lent">ধার দিয়েছেন</string>
+    <string name="ev_repaid">ফেরত</string>
+    <string name="ev_from_sms">এসএমএস থেকে</string>
+    <string name="ev_by_hand">হাতে লেখা</string>
+    <string name="ev_sms">এসএমএস রিমাইন্ডার</string>
+    <string name="ev_email">ইমেইল রিমাইন্ডার</string>
+    <string name="st_sending">পাঠানো হচ্ছে</string>
+    <string name="st_sent">পাঠানো হয়েছে</string>
+    <string name="st_delivered">পৌঁছেছে</string>
+    <string name="st_failed">যায়নি</string>
+    <string name="st_opened_mail">মেইল অ্যাপে খোলা হয়েছে</string>
+    <string name="delete_loan">ধার মুছুন</string>
+    <string name="confirm_delete_loan">%1$s-এর ধার ও তার ইতিহাস মুছবেন?</string>
+    <string name="repay_title">%1$s-এর কাছ থেকে ফেরত</string>
+    <string name="repay_label">কত টাকা পেলেন</string>
+    <string name="full_amount">পুরো টাকা, %1$s</string>
+    <string name="repay_saved">ফেরত লেখা হয়েছে</string>
+    <string name="send_to">%1$s-এ পাঠাবেন?</string>
+    <string name="reminder_sent">রিমাইন্ডার পাঠানো হয়েছে</string>
+    <string name="email_subject">টাকা ফেরতের রিমাইন্ডার</string>
+    <string name="no_email_app">কোনো ইমেইল অ্যাপ পাওয়া যায়নি</string>
+    <string name="default_template">আসসালামু আলাইকুম {name}, একটু মনে করিয়ে দিচ্ছি: {due_date} তারিখে {due_amount} টাকা ফেরত দেওয়ার কথা। বিকাশে {my_bkash} নম্বরে পাঠাতে পারেন। ধন্যবাদ। - {my_name}</string>
+    <string name="me">আমাকে</string>
+    <string name="sample_name">করিম</string>
+
+    <string name="empty_review_title">সব ঠিক আছে</string>
+    <string name="empty_review_text">অ্যাপ যে টাকার এসএমএস পড়তে পারে না, সেগুলো এখানে থাকে, যাতে কিছু হারিয়ে না যায়। চাইলে লেনদেন হিসেবে রাখতে পারেন।</string>
+    <string name="review_add">লেনদেন হিসেবে রাখুন</string>
+    <string name="copy">কপি</string>
+    <string name="copied">কপি হয়েছে</string>
+    <string name="dismiss">বাদ দিন</string>
+
+    <string name="label_to">প্রাপক</string>
+    <string name="label_message">মেসেজ</string>
+    <string name="hint_message">মেসেজ লিখুন</string>
+    <string name="send_sms">এসএমএস পাঠান</string>
+    <string name="sms_count">%1$dটি এসএমএস, আরো %2$d অক্ষর লেখা যাবে</string>
+    <string name="sends_from">%1$s থেকে যাবে</string>
+    <string name="sends_from_default">ফোনের ডিফল্ট সিম থেকে যাবে</string>
+    <string name="err_phone">মোবাইল নম্বর লিখুন</string>
+    <string name="err_message">মেসেজ লিখুন</string>
+    <string name="confirm_send">%1$s-এ এই এসএমএস পাঠাবেন?</string>
+    <string name="sms_sent">এসএমএস পাঠানো হয়েছে</string>
+    <string name="sms_failed">এসএমএস যায়নি। এসএমএস পারমিশন ও সিমের ব্যালেন্স দেখুন।</string>
+
+    <string name="sec_you">আপনার তথ্য</string>
+    <string name="sec_reminders">রিমাইন্ডার মেসেজ</string>
+    <string name="sec_language">ভাষা</string>
+    <string name="sec_data">আপনার ডেটা</string>
+    <string name="hint_my_name">আপনার নাম</string>
+    <string name="hint_my_bkash">আপনার বিকাশ নম্বর</string>
+    <string name="hint_template">মেসেজের লেখা</string>
+    <string name="template_help">প্রত্যেকের জন্য এই শব্দগুলো বদলে যাবে: {name} {due_amount} {total} {due_date} {my_bkash} {my_name}</string>
+    <string name="reset_message">ডিফল্ট মেসেজ ব্যবহার করুন</string>
+    <string name="label_sim">কোন সিম থেকে এসএমএস যাবে</string>
+    <string name="sim_default">ফোনের ডিফল্ট সিম</string>
+    <string name="sim_help">এই অ্যাপের রিমাইন্ডার ও এসএমএস এই সিম থেকে যাবে।</string>
+    <string name="sim_only_one">একটিমাত্র সিম পাওয়া গেছে।</string>
+    <string name="sim_need_permission">সিম কার্ডগুলো দেখার অনুমতি দিতে এখানে চাপুন।</string>
+    <string name="lang_system">ফোনের ভাষা</string>
+    <string name="save">রাখুন</string>
+    <string name="saved">রাখা হয়েছে</string>
+    <string name="remind_now">আজকের রিমাইন্ডার এখনই পাঠান</string>
+    <string name="backup">ফাইলে ব্যাকআপ নিন</string>
+    <string name="restore">ব্যাকআপ থেকে ফেরত আনুন</string>
+    <string name="restore_confirm">এই ব্যাকআপের সব কিছু যোগ করবেন? ফোনের কিছু মুছবে না; যা আগেই আছে তা বাদ যাবে।</string>
+    <string name="backup_done">ব্যাকআপ রাখা হয়েছে</string>
+    <string name="restore_done">ফেরত আনা হয়েছে: %1$d লেনদেন, %2$d ধার</string>
+    <string name="file_error">ফাইলটি পড়া বা লেখা যায়নি। এটা কি Money Manager-এর ব্যাকআপ?</string>
+    <string name="about">Money Manager %1$s\nআপনার ডেটা এই ফোনেই থাকে। অ্যাপের ইন্টারনেট অনুমতি নেই।</string>
+
+    <string name="yes">হ্যাঁ</string>
+    <string name="cancel">বাতিল</string>
+    <string name="close">বন্ধ</string>
+    <string name="delete">মুছুন</string>
+    <string name="reading_sms">এসএমএস পড়া হচ্ছে…</string>
+    <string name="import_done">%1$dটি লেনদেন যোগ হয়েছে</string>
+    <string name="need_sms_permission">আগে এসএমএস পারমিশন দিন (App info, Permissions)</string>
+    <string name="no_reminders_due">আজ কোনো রিমাইন্ডার নেই</string>
+    <string name="reminders_sent">রিমাইন্ডার পাঠানো হয়েছে: %1$d</string>
+    <string name="no_contacts_app">কন্টাক্ট খোলা যায়নি</string>
+
+    <string name="ch_money">টাকা এসেছে</string>
+    <string name="ch_reminders">ধারের রিমাইন্ডার</string>
+    <string name="notif_repay_title">%2$s পাঠিয়েছে %1$s</string>
+    <string name="notif_repay_text">ধার ফেরত হিসেবে লিখবেন? এখনো %1$s বাকি।</string>
+    <string name="notif_repay_action">ফেরত হিসেবে লিখুন</string>
+    <string name="notif_reminders_sent">ধারের রিমাইন্ডার পাঠানো হয়েছে: %1$d</string>
+</resources>

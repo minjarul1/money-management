@@ -44,7 +44,6 @@
     <string name="label_category">খাত</string>
     <string name="label_paid_with">ওয়ালেট বা ব্যাংক</string>
     <string name="label_party">ব্যক্তি বা দোকান</string>
-    <string name="label_date">তারিখ</string>
     <string name="label_note">নোট</string>
     <string name="label_sms">মূল এসএমএস</string>
     <string name="hint_optional">ঐচ্ছিক</string>
@@ -166,8 +165,6 @@
     <string name="hint_message">মেসেজ লিখুন</string>
     <string name="send_sms">এসএমএস পাঠান</string>
     <string name="sms_count">%1$dটি এসএমএস, আরো %2$d অক্ষর লেখা যাবে</string>
-    <string name="sends_from">%1$s থেকে যাবে</string>
-    <string name="sends_from_default">ফোনের ডিফল্ট সিম থেকে যাবে</string>
     <string name="err_phone">মোবাইল নম্বর লিখুন</string>
     <string name="err_message">মেসেজ লিখুন</string>
     <string name="confirm_send">%1$s-এ এই এসএমএস পাঠাবেন?</string>
@@ -184,11 +181,9 @@
     <string name="template_help">প্রত্যেকের জন্য এই শব্দগুলো বদলে যাবে: {name} {due_amount} {total} {due_date} {my_bkash} {my_name}</string>
     <string name="reset_message">ডিফল্ট মেসেজ ব্যবহার করুন</string>
     <string name="label_sim">কোন সিম থেকে এসএমএস যাবে</string>
-    <string name="sim_default">ফোনের ডিফল্ট সিম</string>
     <string name="sim_help">এই অ্যাপের রিমাইন্ডার ও এসএমএস এই সিম থেকে যাবে।</string>
     <string name="sim_only_one">একটিমাত্র সিম পাওয়া গেছে।</string>
-    <string name="sim_need_permission">সিম কার্ডগুলো দেখার অনুমতি দিতে এখানে চাপুন।</string>
-    <string name="lang_system">ফোনের ভাষা</string>
+    <string name="sim_need_permission">“আমার সিম কার্ড দেখাও” চেপে ফোন পারমিশন দিন। এটা শুধু সিমের তালিকা দেখাতে লাগে।</string>
     <string name="save">রাখুন</string>
     <string name="saved">রাখা হয়েছে</string>
     <string name="remind_now">আজকের রিমাইন্ডার এখনই পাঠান</string>
@@ -217,4 +212,22 @@
     <string name="notif_repay_text">ধার ফেরত হিসেবে লিখবেন? এখনো %1$s বাকি।</string>
     <string name="notif_repay_action">ফেরত হিসেবে লিখুন</string>
     <string name="notif_reminders_sent">ধারের রিমাইন্ডার পাঠানো হয়েছে: %1$d</string>
+
+    <!-- v0.3 -->
+    <string name="label_send_from">কোন সিম থেকে যাবে</string>
+    <string name="label_date_time">তারিখ ও সময়</string>
+    <string name="edit_txn_title">লেনদেন সম্পাদনা</string>
+    <string name="sec_appearance">দেখতে কেমন</string>
+    <string name="label_theme">থিম</string>
+    <string name="same_as_phone">ফোনের মতো</string>
+    <string name="theme_light">লাইট</string>
+    <string name="theme_dark">ডার্ক</string>
+    <string name="label_reminder_time">স্বয়ংক্রিয় রিমাইন্ডার যাবে</string>
+    <string name="reminder_time_help">সকাল ৮টা থেকে রাত ৯টার মধ্যে যেকোনো সময়, যাতে রাতে কেউ রিমাইন্ডার না পায়।</string>
+    <string name="reminder_time_saved">রিমাইন্ডার যাবে %1$s-এ</string>
+    <string name="reminder_time_clamped">রিমাইন্ডার শুধু দিনের বেলায় যায়, তাই সময় %1$s রাখা হলো</string>
+    <string name="label_preview">তারা যা পাবে</string>
+    <string name="autosave_note">পরিবর্তন নিজে থেকেই রাখা হয়।</string>
+    <string name="sim_show">আমার সিম কার্ড দেখাও</string>
+    <string name="sim_default_short">ফোনের\nডিফল্ট</string>
 </resources>

@@ -196,20 +196,23 @@
                     android:layout_marginTop="6dp"
                     android:gravity="end" />
 
+                <TextView
+                    style="@style/FieldLabel"
+                    android:layout_marginTop="18dp"
+                    android:text="@string/label_send_from" />
+
+                <RadioGroup
+                    android:id="@+id/sendSims"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+
                 <Button
                     android:id="@+id/sendBtn"
                     style="@style/Btn.Primary"
                     android:layout_width="match_parent"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="20dp"
                     android:text="@string/send_sms" />
-
-                <TextView
-                    android:id="@+id/sendSim"
-                    style="@style/T.Meta"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:gravity="center" />
             </LinearLayout>
         </ScrollView>
 

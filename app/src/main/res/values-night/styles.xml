@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="Base.AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:colorPrimary">@color/ink</item>
         <item name="android:colorPrimaryDark">@color/ink</item>
         <item name="android:colorAccent">@color/primary</item>
@@ -15,6 +15,7 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog</item>
         <item name="android:datePickerDialogTheme">@style/AppDialog</item>
+        <item name="android:timePickerDialogTheme">@style/AppDialog</item>
         <item name="android:popupMenuStyle">@style/AppPopup</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
     </style>

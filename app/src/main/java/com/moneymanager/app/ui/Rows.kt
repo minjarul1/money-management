@@ -30,6 +30,9 @@ sealed class Row(val type: Int) {
 
 class RowAdapter(private val ctx: Context) : BaseAdapter() {
     private var rows: List<Row> = emptyList()
+
+    /** Set when a tab opens: progress bars fill up once, not again while scrolling. */
+    var animateBars = false
     private val inflater = LayoutInflater.from(ctx)
 
     fun submit(newRows: List<Row>) {
@@ -44,6 +47,12 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
     override fun getItemViewType(position: Int) = rows[position].type
     override fun isEnabled(position: Int) = rows[position] !is Row.Day && rows[position] !is Row.Spending
     override fun areAllItemsEnabled() = false
+
+    override fun notifyDataSetChanged() {
+        super.notifyDataSetChanged()
+        // Bars animate only for the first layout after a tab opens.
+        if (animateBars) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ animateBars = false }, 600)
+    }
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
         val row = rows[position]
@@ -62,7 +71,7 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
             is Row.LoanRow -> bindLoan(v, row.loan)
             is Row.UnknownRow -> bindUnknown(v, row.sms)
             is Row.Notice -> v.findViewById<TextView>(R.id.noticeText).text = row.text
-            is Row.Spending -> bindSpending(v.findViewById(R.id.spendRows) as LinearLayout, row.data)
+            is Row.Spending -> bindSpending(v.findViewById(R.id.spendRows) as LinearLayout, row.data, animateBars)
         }
         return v
     }
@@ -113,8 +122,9 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
         }
         v.findViewById<TextView>(R.id.total).text =
             if (l.isPaid) ctx.getString(R.string.loan_settled) else ctx.getString(R.string.loan_of_total, Ui.money(l.amount))
-        v.findViewById<ProgressBar>(R.id.progress).progress =
-            if (l.amount <= 0) 0 else ((l.paid / l.amount) * 1000).toInt().coerceIn(0, 1000)
+        val value = if (l.amount <= 0) 0 else ((l.paid / l.amount) * 1000).toInt().coerceIn(0, 1000)
+        val bar = v.findViewById<ProgressBar>(R.id.progress)
+        if (animateBars) Motion.fill(bar, value, 250) else bar.progress = value
     }
 
     private fun bindUnknown(v: View, u: UnknownSms) {

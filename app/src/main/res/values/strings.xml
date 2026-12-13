@@ -50,7 +50,6 @@
     <string name="label_category">Category</string>
     <string name="label_paid_with">Wallet or bank</string>
     <string name="label_party">Person or shop</string>
-    <string name="label_date">Date</string>
     <string name="label_note">Note</string>
     <string name="label_sms">Original SMS</string>
     <string name="hint_amount" translatable="false">0.00</string>
@@ -177,8 +176,6 @@
     <string name="hint_message">Write your message</string>
     <string name="send_sms">Send SMS</string>
     <string name="sms_count">%1$d SMS, %2$d characters left</string>
-    <string name="sends_from">Sends from %1$s</string>
-    <string name="sends_from_default">Sends from your default SIM</string>
     <string name="err_phone">Enter a mobile number</string>
     <string name="err_message">Write a message</string>
     <string name="confirm_send">Send this SMS to %1$s?</string>
@@ -195,12 +192,10 @@
     <string name="hint_template">Message text</string>
     <string name="template_help">These words are filled in for each person: {name} {due_amount} {total} {due_date} {my_bkash} {my_name}</string>
     <string name="reset_message">Use the default message</string>
-    <string name="label_sim">Send SMS from</string>
-    <string name="sim_default">Phone\'s default SIM</string>
+    <string name="label_sim">Send reminders and SMS from</string>
     <string name="sim_help">Reminders and SMS from this app use this SIM.</string>
     <string name="sim_only_one">Only one SIM found.</string>
-    <string name="sim_need_permission">Tap here to allow the app to see your SIM cards.</string>
-    <string name="lang_system">Same as phone</string>
+    <string name="sim_need_permission">Tap "Show my SIM cards" and allow the phone permission. It is only used to list your SIMs.</string>
     <string name="save">Save</string>
     <string name="saved">Saved</string>
     <string name="remind_now">Send today\'s reminders now</string>
@@ -231,4 +226,22 @@
     <string name="notif_repay_text">Mark it as a loan repayment? %1$s still owed.</string>
     <string name="notif_repay_action">Mark repayment</string>
     <string name="notif_reminders_sent">Loan reminders sent: %1$d</string>
+
+    <!-- v0.3 -->
+    <string name="label_send_from">Send from</string>
+    <string name="label_date_time">Date and time</string>
+    <string name="edit_txn_title">Edit transaction</string>
+    <string name="sec_appearance">Look</string>
+    <string name="label_theme">Theme</string>
+    <string name="same_as_phone">Same as phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="label_reminder_time">Send automatic reminders at</string>
+    <string name="reminder_time_help">Any time between 8 AM and 9 PM, so nobody gets a reminder at night.</string>
+    <string name="reminder_time_saved">Reminders will go out at %1$s</string>
+    <string name="reminder_time_clamped">Reminders only go out in the daytime, so the time was set to %1$s</string>
+    <string name="label_preview">What they will receive</string>
+    <string name="autosave_note">Changes are saved automatically.</string>
+    <string name="sim_show">Show my SIM cards</string>
+    <string name="sim_default_short">Phone\ndefault</string>
 </resources>

@@ -15,6 +15,7 @@ class ReminderReceiver : BroadcastReceiver() {
             try {
                 ReminderEngine.runDue(app)
             } finally {
+                ReminderScheduler.schedule(app) // tomorrow
                 pending.finish()
             }
         }.start()
@@ -24,7 +25,9 @@ class ReminderReceiver : BroadcastReceiver() {
 /** Alarms are cleared on reboot: schedule again. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) ReminderScheduler.schedule(ctx)
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            ReminderScheduler.schedule(ctx)
+        }
     }
 }
 

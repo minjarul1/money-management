@@ -33,4 +33,5 @@
     <color name="src_cash">#5E6F6A</color>
     <color name="src_bank">#2F6670</color>
     <color name="due_text">#94650A</color>
+    <color name="splash_bg">#0D2A30</color>
 </resources>

@@ -4,11 +4,17 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import com.moneymanager.app.data.Prefs
+import com.moneymanager.app.util.ReminderTime
 import java.time.ZonedDateTime
 
-/** Schedules the daily reminder run at 10:00 (inexact, battery friendly, no special permission). */
+/**
+ * Schedules the next daily reminder run at the time chosen in Settings (default 10:00).
+ * A 15-minute window keeps it on time without the exact-alarm permission; the receiver
+ * schedules the following day after each run.
+ */
 object ReminderScheduler {
-    private const val HOUR = 10
+    private const val WINDOW_MS = 15 * 60_000L
 
     fun schedule(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
@@ -16,9 +22,8 @@ object ReminderScheduler {
             ctx, 1, Intent(ctx, ReminderReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val now = ZonedDateTime.now()
-        var first = now.withHour(HOUR).withMinute(0).withSecond(0).withNano(0)
-        if (!first.isAfter(now)) first = first.plusDays(1)
-        am.setInexactRepeating(AlarmManager.RTC_WAKEUP, first.toInstant().toEpochMilli(), AlarmManager.INTERVAL_DAY, pi)
+        am.cancel(pi) // replaces the old repeating alarm from v0.1/v0.2
+        val next = ReminderTime.nextRun(ZonedDateTime.now(), Prefs.reminderMinutes(ctx))
+        am.setWindow(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), WINDOW_MS, pi)
     }
 }

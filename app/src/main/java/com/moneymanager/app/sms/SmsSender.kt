@@ -16,11 +16,15 @@ object SmsSender {
      * Returns false if the SMS could not be handed to the phone. When [logId] is given,
      * [SmsStatusReceiver] later records "sent"/"delivered"/"failed" in reminder_log.
      */
-    fun send(ctx: Context, phone: String, text: String, logId: Long? = null): Boolean {
+    fun send(ctx: Context, phone: String, text: String, logId: Long? = null, subId: Int = Prefs.simId(ctx)): Boolean {
         if (ctx.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return false
         if (phone.isBlank() || text.isBlank()) return false
+        // A SIM that was removed falls back to the phone's default SIM.
+        if (subId >= 0 && Sims.canList(ctx) && Sims.list(ctx).none { it.subId == subId }) {
+            return send(ctx, phone, text, logId, -1)
+        }
         return try {
-            val sm = manager(ctx, Prefs.simId(ctx))
+            val sm = manager(ctx, subId)
             val parts = sm.divideMessage(text)
             val sent = logId?.let { status(ctx, it, SmsStatusReceiver.ACTION_SENT) }
             val delivered = logId?.let { status(ctx, it, SmsStatusReceiver.ACTION_DELIVERED) }

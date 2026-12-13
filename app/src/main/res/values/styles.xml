@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <style name="Base.AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorPrimary">@color/ink</item>
         <item name="android:colorPrimaryDark">@color/ink</item>
         <item name="android:colorAccent">@color/primary</item>
@@ -15,9 +15,12 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:alertDialogTheme">@style/AppDialog</item>
         <item name="android:datePickerDialogTheme">@style/AppDialog</item>
+        <item name="android:timePickerDialogTheme">@style/AppDialog</item>
         <item name="android:popupMenuStyle">@style/AppPopup</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
+
+    <style name="AppTheme" parent="Base.AppTheme" />
 
     <style name="AppDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
         <item name="android:colorAccent">@color/primary</item>
@@ -114,7 +117,7 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">15sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:stateListAnimator">@null</item>
+        <item name="android:stateListAnimator">@animator/press_scale</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
     </style>
@@ -146,6 +149,7 @@
         <item name="android:orientation">vertical</item>
         <item name="android:gravity">center</item>
         <item name="android:background">@drawable/ripple_plain</item>
+        <item name="android:stateListAnimator">@animator/press_scale</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
     </style>

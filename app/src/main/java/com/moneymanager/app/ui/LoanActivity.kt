@@ -27,6 +27,7 @@ class LoanActivity : BaseActivity() {
     private lateinit var db: Db
     private var loanId = -1L
     private lateinit var loan: Loan
+    private var firstBind = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,9 +65,13 @@ class LoanActivity : BaseActivity() {
         val l = loan
         findViewById<TextView>(R.id.loanName).text = l.name
         findViewById<TextView>(R.id.loanLabel).text = getString(if (l.isPaid) R.string.loan_paid_label else R.string.loan_left_label)
-        findViewById<TextView>(R.id.loanRemaining).text = Ui.money(if (l.isPaid) l.amount else l.remaining)
-        findViewById<ProgressBar>(R.id.loanProgress).progress =
-            if (l.amount <= 0) 0 else ((l.paid / l.amount) * 1000).toInt().coerceIn(0, 1000)
+
+        val progress = if (l.amount <= 0) 0 else ((l.paid / l.amount) * 1000).toInt().coerceIn(0, 1000)
+        val bar = findViewById<ProgressBar>(R.id.loanProgress)
+        if (bar.progress != progress) Motion.fill(bar, progress, if (firstBind) 250 else 0) // fills up on open and after a repayment
+        val remainingView = findViewById<TextView>(R.id.loanRemaining)
+        Motion.countUp(remainingView, if (l.isPaid) l.amount else l.remaining, Ui::money)
+        if (firstBind) { Motion.rise(findViewById(R.id.body), 120); firstBind = false }
         findViewById<TextView>(R.id.loanPaid).text =
             getString(R.string.loan_paid_of, Ui.money(l.paid), Ui.money(l.amount))
         findViewById<TextView>(R.id.loanStatus).apply {

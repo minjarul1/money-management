@@ -22,7 +22,6 @@ import com.moneymanager.app.R
 import com.moneymanager.app.data.Db
 import com.moneymanager.app.data.Prefs
 import com.moneymanager.app.reminder.ReminderScheduler
-import com.moneymanager.app.sms.Sims
 import com.moneymanager.app.sms.SmsSender
 import com.moneymanager.app.util.BalanceCheck
 import com.moneymanager.app.util.BalanceGap
@@ -69,6 +68,7 @@ class MainActivity : BaseActivity() {
         )
         nav.forEach { (t, item) -> item.root.setOnClickListener { show(t) } }
         fab.setOnClickListener {
+            Motion.spin(fab)
             when (tab) {
                 Tab.MONEY -> Forms.newTxn(this, null) { refresh() }
                 Tab.LOANS -> Forms.loan(this, null) { id -> openLoan(id) }
@@ -86,7 +86,7 @@ class MainActivity : BaseActivity() {
         ReminderScheduler.schedule(this)
         tab = savedInstanceState?.getString(STATE_TAB)?.let { runCatching { Tab.valueOf(it) }.getOrNull() } ?: Tab.MONEY
         if (savedInstanceState == null) askPermissions()
-        show(tab)
+        show(tab, animate = false)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -119,6 +119,7 @@ class MainActivity : BaseActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_PERMS) firstImport()
+        if (requestCode == REQ_PHONE) bindSendSims()
     }
 
     private fun firstImport() {
@@ -127,16 +128,27 @@ class MainActivity : BaseActivity() {
 
     // ---------- tabs ----------
 
-    private fun show(t: Tab) {
+    private fun show(t: Tab, animate: Boolean = true) {
+        val changed = t != tab || !animate
         tab = t
-        nav.forEach { (k, item) -> item.root.isSelected = k == t }
+        nav.forEach { (k, item) ->
+            item.root.isSelected = k == t
+            if (k == t && animate) Motion.bounce(item.root.findViewById(R.id.navIcon))
+        }
         val isSend = t == Tab.SEND
         sendPanel.visibility = if (isSend) View.VISIBLE else View.GONE
         list.visibility = if (isSend) View.GONE else View.VISIBLE
-        fab.visibility = if (t == Tab.MONEY || t == Tab.LOANS) View.VISIBLE else View.GONE
+        Motion.pop(fab, t == Tab.MONEY || t == Tab.LOANS)
         fab.contentDescription = getString(if (t == Tab.LOANS) R.string.add_loan_title else R.string.add_txn_title)
         list.setSelection(0)
         refresh()
+        if (changed) {
+            Motion.rise(findViewById(R.id.headerLabel))
+            Motion.rise(findViewById(R.id.headerStats), 90)
+            if (isSend) Motion.rise(sendPanel, 60) else Motion.stagger(list)
+            if (empty.visibility == View.VISIBLE) Motion.rise(empty, 80)
+            adapter.animateBars = true
+        }
     }
 
     private fun refresh() {
@@ -161,11 +173,16 @@ class MainActivity : BaseActivity() {
         b.text = if (n > 99) "99+" else n.toString()
     }
 
-    private fun header(label: String, amount: String?, stat1: String?, stat2: String?) {
+    /** [amount] counts up from the last shown figure; [format] turns it into text (৳ or a plain count). */
+    private fun header(label: String, amount: Double?, stat1: String?, stat2: String?, format: (Double) -> String = Ui::moneyShortRounded) {
         findViewById<TextView>(R.id.headerLabel).text = label
         findViewById<TextView>(R.id.headerAmount).apply {
-            text = amount
             visibility = if (amount == null) View.GONE else View.VISIBLE
+            if (amount != null) {
+                if (tag != label) setTag(R.id.motion_value, null) // new tab: count from zero
+                tag = label
+                Motion.countUp(this, amount, format)
+            }
         }
         findViewById<TextView>(R.id.stat1).apply { text = stat1; visibility = if (stat1 == null) View.GONE else View.VISIBLE }
         findViewById<TextView>(R.id.stat2).apply { text = stat2; visibility = if (stat2 == null) View.GONE else View.VISIBLE }
@@ -191,7 +208,7 @@ class MainActivity : BaseActivity() {
         val (moneyIn, moneyOut) = db.monthTotals()
         header(
             getString(R.string.h_spent_month),
-            Ui.moneyShort(moneyOut),
+            moneyOut,
             getString(R.string.h_received, Ui.moneyShort(moneyIn)),
             getString(R.string.h_left, (if (moneyIn - moneyOut < 0) "−" else "") + Ui.moneyShort(kotlin.math.abs(moneyIn - moneyOut))),
         )
@@ -230,7 +247,7 @@ class MainActivity : BaseActivity() {
         val overdue = open.count { Ui.loanState(it) == Ui.LoanState.OVERDUE }
         header(
             getString(R.string.h_owed),
-            Ui.moneyShort(open.sumOf { it.remaining }),
+            open.sumOf { it.remaining },
             getString(R.string.h_open_loans, open.size),
             if (overdue > 0) getString(R.string.h_overdue, overdue) else if (loans.isNotEmpty()) getString(R.string.h_none_overdue) else null,
         )
@@ -249,22 +266,29 @@ class MainActivity : BaseActivity() {
         val items = db.listUnknown()
         header(
             getString(R.string.h_review),
-            items.size.toString(),
+            items.size.toDouble(),
             if (items.isEmpty()) getString(R.string.h_review_none) else getString(R.string.h_review_some),
             null,
-        )
+        ) { n -> Math.round(n).toString() }
         setRows(items.map { Row.UnknownRow(it) }, R.string.empty_review_title, R.string.empty_review_text, null, null)
     }
 
     // ---------- send tab ----------
 
+    /** SIM for the next SMS on the Send tab (starts as the SIM chosen in Settings). */
+    private var sendSubId: Int? = null
+
     private fun showSend() {
         header(getString(R.string.h_send), null, getString(R.string.h_send_sub), null)
         empty.visibility = View.GONE
-        val sims = Sims.list(this)
-        val chosen = sims.firstOrNull { it.subId == Prefs.simId(this) }
-        findViewById<TextView>(R.id.sendSim).text =
-            chosen?.let { getString(R.string.sends_from, it.label) } ?: getString(R.string.sends_from_default)
+        bindSendSims()
+    }
+
+    private fun bindSendSims() {
+        val chosen = sendSubId ?: Prefs.simId(this)
+        Segs.sims(this, findViewById(R.id.sendSims), chosen,
+            askPermission = { requestPermissions(arrayOf(Manifest.permission.READ_PHONE_STATE), REQ_PHONE) },
+        ) { subId -> sendSubId = subId }
     }
 
     private fun setupSend() {
@@ -285,10 +309,10 @@ class MainActivity : BaseActivity() {
             val to = phone.text.toString().trim()
             val msg = text.text.toString().trim()
             when {
-                to.isEmpty() -> { phone.error = getString(R.string.err_phone); phone.requestFocus() }
-                msg.isEmpty() -> { text.error = getString(R.string.err_message); text.requestFocus() }
+                to.isEmpty() -> { phone.error = getString(R.string.err_phone); phone.requestFocus(); Motion.shake(phone) }
+                msg.isEmpty() -> { text.error = getString(R.string.err_message); text.requestFocus(); Motion.shake(text) }
                 else -> confirm(getString(R.string.confirm_send, to), getString(R.string.send_sms)) {
-                    if (SmsSender.send(this, to, msg)) {
+                    if (SmsSender.send(this, to, msg, subId = sendSubId ?: Prefs.simId(this))) {
                         toast(getString(R.string.sms_sent))
                         text.setText("")
                     } else {
@@ -352,12 +376,13 @@ class MainActivity : BaseActivity() {
 
     companion object {
         private const val REQ_PERMS = 1
+        private const val REQ_PHONE = 2
         private const val STATE_TAB = "tab"
     }
 }
 
 /** Fills the spending card's rows. */
-internal fun bindSpending(container: LinearLayout, data: List<Pair<String, Double>>) {
+internal fun bindSpending(container: LinearLayout, data: List<Pair<String, Double>>, animate: Boolean) {
     val ctx = container.context
     container.removeAllViews()
     val max = data.maxOfOrNull { it.second } ?: return
@@ -366,7 +391,9 @@ internal fun bindSpending(container: LinearLayout, data: List<Pair<String, Doubl
         val v = inflater.inflate(R.layout.item_spend, container, false)
         v.findViewById<TextView>(R.id.spendLabel).text = Ui.categoryLabel(ctx, key)
         v.findViewById<TextView>(R.id.spendAmount).text = Ui.money(amount)
-        v.findViewById<android.widget.ProgressBar>(R.id.spendBar).progress = (amount / max * 1000).toInt().coerceIn(8, 1000)
+        val bar = v.findViewById<android.widget.ProgressBar>(R.id.spendBar)
+        val value = (amount / max * 1000).toInt().coerceIn(8, 1000)
+        if (animate) Motion.fill(bar, value, 200L + 70L * container.childCount) else bar.progress = value
         container.addView(v)
     }
 }

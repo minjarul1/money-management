@@ -1,19 +1,22 @@
 # Roadmap
 
 ## Where we left off
-- **2026-12-13 (v0.2.0):** Phase 2 finished and the whole UI redesigned.
-  - New look ("khata" ledger): deep ink header with the month's figure in a serif ৳ amount, marigold double
-    rule, transactions grouped by day, wallet badges, bottom navigation, light + dark mode, edge-to-edge.
-    New screens: loan detail (`LoanActivity`, with history + reminder status) and `SettingsActivity`.
-  - DB version 2 (migration keeps all data): `txns.category`, `txns.note`, `category_rules`, `reminder_log.status`.
-  - Signed release build: keystore at `E:\Android\keys\money-manager-release.jks`, passwords in the
-    git-ignored `keystore.properties` (a copy is in `E:\Android\keys\`). `gradlew assembleRelease` → signed
-    APK, 158 KB. 20 unit tests green, lint has no errors.
-- **Next:** install `app/build/outputs/apk/release/app-release.apk` on the phone, test with real SMS, add
-  anonymised samples for every bank/wallet you use and tune the parser. Check the new UI on the real phone
-  (no emulator was available, so screens were reviewed in code only). Install SDK platform 37 and bump
-  compile/target SDK when convenient (lint reports it as the latest stable).
-- **Blockers:** none. Back up the keystore files somewhere safe (USB/drive): updates need the same key.
+- **2026-12-13 (v0.3.0, installed on the phone over USB):** fixes and polish after the first real use.
+  - The app was blocked by Play Protect when installed from the file; installing with `adb install -r` works.
+  - SIM choice fixed: big SIM buttons in Settings (saved at once) and on the Send tab (per message).
+    The old picker only listed SIMs after tapping small help text and needed a separate Save.
+  - Reminder time is adjustable in Settings (clamped 08:00–21:00); scheduler now uses a 15-min `setWindow`
+    and re-arms itself daily (and after app updates).
+  - Transactions: date *and time*; hand-entered ones can be fully edited (Edit in the detail dialog).
+  - Theme switch (phone / light / dark) and language as segmented buttons; Settings autosave.
+  - Motion (`ui/Motion.kt`, framework animators; anime.js is web-only): count-up headline numbers,
+    staggered list entrance, + button pop/spin, tab icon bounce, progress fills, shake on errors, springy presses,
+    animated splash on Android 12+. All respect the system "Remove animations" setting.
+  - New dark launcher icon (stroked ledger page, marigold rule) with a themed-icon variant.
+  - 23 unit tests green, lint clean. Release APK 174 KB, same signing key (updates keep data).
+- **Next:** check the new screens on the phone (Infinix X6817B, Android 11 — no animated splash there, that needs 12+),
+  test SIM 2 sending and the new reminder time, collect anonymised SMS samples for the parser.
+- **Blockers:** none.
 
 ## Phase 1 — Lightweight Android app (v0.1)
 - [x] Project rules and structure
@@ -29,7 +32,7 @@
 - [x] Settings: your name, your bKash number, reminder template
 - [x] First successful build (tests pass)
 - [x] Signed release APK (keystore outside the repo)
-- [ ] Install on phone
+- [x] Install on phone (via `adb install -r`; Play Protect blocks installing from the file)
 - [ ] Test with real SMS, fix parser rules (add samples to `docs/sms-formats.md`)
 
 ## Phase 2 — Smarter
@@ -45,7 +48,9 @@
 ## Phase 2.5 — Polish (ideas)
 - [ ] Monthly report / month picker on the Money tab
 - [ ] Search and filter transactions
-- [ ] Reminder time choice in Settings (default 10:00)
+- [x] Reminder time choice in Settings (default 10:00, 08:00–21:00)
+- [x] Theme choice (light/dark), animations, new icon
+- [x] Edit hand-entered transactions, transaction time
 - [ ] Partial-day dedupe for bank SMS without TrxID
 
 ## Phase 3 — Email & web (needs a decision to add INTERNET permission)

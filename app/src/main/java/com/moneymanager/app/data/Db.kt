@@ -171,6 +171,15 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         return writableDatabase.insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE)
     }
 
+    /** Hand-entered transactions can be fully edited. */
+    fun updateManualTxn(id: Long, source: String, type: TxnType, amount: Double, counterparty: String?, note: String, category: String, ts: Long) {
+        val v = ContentValues().apply {
+            put("source", source); put("type", type.name); put("direction", type.direction); put("amount", amount)
+            put("counterparty", counterparty?.takeIf { it.isNotBlank() }); put("note", note); put("category", category); put("ts", ts)
+        }
+        writableDatabase.update("txns", v, "id = ? AND sender = ?", arrayOf(id.toString(), MANUAL_SENDER))
+    }
+
     fun listTxns(limit: Int = 1000): List<Txn> =
         readableDatabase.rawQuery("SELECT * FROM txns ORDER BY ts DESC, id DESC LIMIT $limit", null).use { c ->
             buildList { while (c.moveToNext()) add(c.toTxn()) }

@@ -20,6 +20,9 @@ object Ui {
     fun money(amount: Double) = "$TAKA ${amount.tk()}"
     fun moneyShort(amount: Double) = "$TAKA ${amount.tkShort()}"
 
+    /** Whole taka, for big animated headline numbers (no jumping decimals while counting). */
+    fun moneyShortRounded(amount: Double) = "$TAKA " + String.format(java.util.Locale.US, "%,.0f", amount)
+
     /** "+৳ 500.00" / "−৳ 300.00" */
     fun signed(amount: Double, direction: Int) = (if (direction > 0) "+" else "−") + money(amount)
 

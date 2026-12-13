@@ -34,6 +34,16 @@ object Prefs {
     fun simId(ctx: Context): Int = sp(ctx).getInt("sim_id", -1)
     fun setSimId(ctx: Context, id: Int) = sp(ctx).edit().putInt("sim_id", id).apply()
 
+    /** "" = follow the phone, "light", "dark". */
+    fun theme(ctx: Context): String = sp(ctx).getString("theme", "") ?: ""
+    fun setTheme(ctx: Context, theme: String) = sp(ctx).edit().putString("theme", theme).apply()
+
+    /** Daily reminder time as minutes after midnight (default 10:00, kept inside daytime hours). */
+    fun reminderMinutes(ctx: Context): Int =
+        com.moneymanager.app.util.ReminderTime.clamp(sp(ctx).getInt("reminder_minutes", com.moneymanager.app.util.ReminderTime.DEFAULT))
+    fun setReminderMinutes(ctx: Context, minutes: Int) =
+        sp(ctx).edit().putInt("reminder_minutes", com.moneymanager.app.util.ReminderTime.clamp(minutes)).apply()
+
     fun imported(ctx: Context): Boolean = sp(ctx).getBoolean("inbox_imported", false)
     fun setImported(ctx: Context) = sp(ctx).edit().putBoolean("inbox_imported", true).apply()
 

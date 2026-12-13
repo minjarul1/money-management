@@ -34,13 +34,16 @@ abstract class BaseActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        langAtCreate = Prefs.lang(this)
+        langAtCreate = lookKey()
     }
 
     override fun onResume() {
         super.onResume()
-        if (Prefs.lang(this) != langAtCreate) recreate()
+        if (lookKey() != langAtCreate) recreate()
     }
+
+    /** Language + theme: when either changes in Settings, open screens restart to show it. */
+    private fun lookKey() = Prefs.lang(this) + "|" + Prefs.theme(this)
 
     // ---------- edge-to-edge ----------
 

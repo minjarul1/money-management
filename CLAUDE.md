@@ -16,6 +16,8 @@ A web app and sync come later (see roadmap) — do not add them to the Android a
     Design system lives in `res/values/{colors,styles}.xml` (+ `values-night`); use its colours and styles
     (`Field`, `Btn.*`, `T.*`) rather than hard-coded values. All user-visible text goes in `strings.xml`
     with a Bangla copy in `values-bn/strings.xml`.
+  - Motion: framework animators only, through `ui/Motion.kt` (no JS libraries like anime.js: this is not a web view).
+    Animations must stay skippable — `Motion` checks the system "Remove animations" setting.
   - Storage: `SQLiteOpenHelper` (`data/Db.kt`). Schema changes = bump the version and add a migration in `onUpgrade`; never drop user data.
   - Scheduling: `AlarmManager` (`reminder/ReminderScheduler.kt`), not WorkManager.
 - minSdk 26, target the latest stable SDK. Release APK should stay under ~2 MB.
@@ -38,7 +40,7 @@ A web app and sync come later (see roadmap) — do not add them to the Android a
 ## Reminder rules
 - At most **one reminder per loan per day**. Stop automatically when the loan is paid or reminders are off.
 - Default schedule: 3 days before due, on the due date, then every 7 days while overdue.
-- Daily run at 10:00 (no messages at night). Every send is written to `reminder_log`.
+- Daily run at 10:00 by default; the time is adjustable in Settings but always clamped to 08:00–21:00 (no messages at night). Every send is written to `reminder_log`.
 - Tone must be polite; the template is editable in Settings.
 
 ## Workflow rules

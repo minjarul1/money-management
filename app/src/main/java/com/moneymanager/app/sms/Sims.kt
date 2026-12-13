@@ -5,7 +5,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.telephony.SubscriptionManager
 
-data class Sim(val subId: Int, val label: String)
+/** [slot] is 1 or 2; [carrier] e.g. "Grameenphone" (may be empty). */
+data class Sim(val subId: Int, val slot: Int, val carrier: String) {
+    val label: String get() = "SIM $slot" + if (carrier.isNotBlank()) " ($carrier)" else ""
+}
 
 /** Active SIM cards (needs READ_PHONE_STATE; empty list without it). */
 object Sims {
@@ -18,8 +21,8 @@ object Sims {
             val sm = ctx.getSystemService(SubscriptionManager::class.java) ?: return emptyList()
             sm.activeSubscriptionInfoList.orEmpty().map { info ->
                 val carrier = info.displayName?.toString()?.takeIf { it.isNotBlank() } ?: info.carrierName?.toString().orEmpty()
-                Sim(info.subscriptionId, "SIM ${info.simSlotIndex + 1}" + if (carrier.isNotBlank()) " ($carrier)" else "")
-            }
+                Sim(info.subscriptionId, info.simSlotIndex + 1, carrier)
+            }.sortedBy { it.slot }
         } catch (e: SecurityException) {
             emptyList()
         }

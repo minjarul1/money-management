@@ -2,6 +2,7 @@ package com.moneymanager.app.ui
 
 import android.app.AlertDialog
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
@@ -16,6 +17,7 @@ import com.moneymanager.app.data.Txn
 import com.moneymanager.app.sms.SmsParser
 import com.moneymanager.app.sms.TxnType
 import com.moneymanager.app.util.Categories
+import com.moneymanager.app.util.ReminderTime
 import com.moneymanager.app.util.dayString
 import com.moneymanager.app.util.epochDayOf
 import com.moneymanager.app.util.startOfDayMillis
@@ -70,8 +72,8 @@ object Forms {
             val n = name.text.toString().trim()
             val amt = Ui.parseAmount(amount.text)
             when {
-                n.isEmpty() -> { name.error = a.getString(R.string.err_name); name.requestFocus() }
-                amt == null -> { amount.error = a.getString(R.string.err_amount); amount.requestFocus() }
+                n.isEmpty() -> { name.error = a.getString(R.string.err_name); name.requestFocus(); Motion.shake(name) }
+                amt == null -> { amount.error = a.getString(R.string.err_amount); amount.requestFocus(); Motion.shake(amount) }
                 else -> {
                     val p = phone.text.toString().trim().let { if (it.isEmpty()) "" else SmsParser.normalizePhone(it) }
                     val e = email.text.toString().trim()
@@ -108,7 +110,7 @@ object Forms {
         dialog.showKeyboard()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val amt = Ui.parseAmount(input.text)
-            if (amt == null) input.error = a.getString(R.string.err_amount) else {
+            if (amt == null) { input.error = a.getString(R.string.err_amount); Motion.shake(input) } else {
                 dialog.dismiss()
                 onAmount(amt)
             }
@@ -120,74 +122,103 @@ object Forms {
     /** Prefill used when turning a Review SMS into a transaction. */
     data class FromSms(val sender: String, val body: String, val ts: Long, val unknownId: Long)
 
-    fun newTxn(a: BaseActivity, fromSms: FromSms?, onSaved: () -> Unit) {
+    /**
+     * Add a transaction by hand, save a Review SMS as one ([fromSms]), or edit a hand-entered one ([existing]).
+     */
+    fun newTxn(a: BaseActivity, fromSms: FromSms?, existing: Txn? = null, onSaved: () -> Unit) {
         val db = Db.get(a)
         val view = a.layoutInflater.inflate(R.layout.dialog_txn, null)
-        val outBtn = view.findViewById<RadioButton>(R.id.txnOut)
         val inBtn = view.findViewById<RadioButton>(R.id.txnIn)
         val amount = view.findViewById<EditText>(R.id.txnAmount)
         val category = view.findViewById<Spinner>(R.id.txnCategory)
         val sourceSpin = view.findViewById<Spinner>(R.id.txnSource)
         val party = view.findViewById<EditText>(R.id.txnParty)
         val date = view.findViewById<TextView>(R.id.txnDate)
+        val time = view.findViewById<TextView>(R.id.txnTime)
         val note = view.findViewById<EditText>(R.id.txnNote)
 
         val sources = mutableListOf(a.getString(R.string.src_cash), "bKash", "Nagad", "Rocket", "Upay", a.getString(R.string.src_bank))
         val sourceKeys = mutableListOf("Cash", "bKash", "Nagad", "Rocket", "Upay", "Bank")
-        var day = fromSms?.let { epochDayOf(it.ts) } ?: today()
-        var guessCategory = "other"
+        val startTs = existing?.ts ?: fromSms?.ts ?: System.currentTimeMillis()
+        var day = epochDayOf(startTs)
+        var minutes = minutesOfDay(startTs)
+        var categoryKey = "other"
+        var sourceKey = "Cash"
 
         if (fromSms != null) {
-            val src = SmsParser.sourceOf(fromSms.sender, fromSms.body) ?: fromSms.sender
-            if (src !in sourceKeys) { sourceKeys.add(0, src); sources.add(0, src) }
-            sourceSpin.tag = sourceKeys.indexOf(src)
-            SmsParser.firstAmount(fromSms.body)?.let { amount.setText(it.toBigDecimal().stripTrailingZeros().toPlainString()) }
+            sourceKey = SmsParser.sourceOf(fromSms.sender, fromSms.body) ?: fromSms.sender
+            SmsParser.firstAmount(fromSms.body)?.let { amount.setText(plain(it)) }
             val lower = fromSms.body.lowercase()
             if (listOf("received", "credited", "cash in", "deposit").any { it in lower }) inBtn.isChecked = true
             SmsParser.firstPhone(fromSms.body)?.let { party.setText(it) }
-            guessCategory = Categories.guess(if (inBtn.isChecked) TxnType.RECEIVED else TxnType.PAYMENT, fromSms.body)
+            categoryKey = Categories.guess(if (inBtn.isChecked) TxnType.RECEIVED else TxnType.PAYMENT, fromSms.body)
                 .takeIf { it != "transfer" && it != "shopping" } ?: "other"
         }
-        Ui.spinner(sourceSpin, sources, (sourceSpin.tag as? Int) ?: 0)
-        Ui.spinner(category, Ui.categoryLabels(a).toList(), Categories.indexOf(guessCategory))
+        if (existing != null) {
+            sourceKey = existing.source
+            amount.setText(plain(existing.amount))
+            if (existing.direction > 0) inBtn.isChecked = true
+            party.setText(existing.counterparty.orEmpty())
+            note.setText(existing.note)
+            categoryKey = existing.category ?: "other"
+        }
+        if (sourceKey !in sourceKeys) { sourceKeys.add(0, sourceKey); sources.add(0, sourceKey) }
+        Ui.spinner(sourceSpin, sources, sourceKeys.indexOf(sourceKey))
+        Ui.spinner(category, Ui.categoryLabels(a).toList(), Categories.indexOf(categoryKey))
         date.text = dayString(day)
         date.setOnClickListener { pickDay(a, day) { day = it; date.text = dayString(it) } }
+        time.text = ReminderTime.label(minutes)
+        time.setOnClickListener {
+            TimePickerDialog(a, { _, h, m -> minutes = h * 60 + m; time.text = ReminderTime.label(minutes) }, minutes / 60, minutes % 60, false).show()
+        }
 
-        val dialog = AlertDialog.Builder(a)
-            .setTitle(if (fromSms == null) R.string.add_txn_title else R.string.review_to_txn_title)
+        val b = AlertDialog.Builder(a)
+            .setTitle(when {
+                existing != null -> R.string.edit_txn_title
+                fromSms != null -> R.string.review_to_txn_title
+                else -> R.string.add_txn_title
+            })
             .setView(view)
             .setPositiveButton(R.string.save, null)
             .setNegativeButton(R.string.cancel, null)
-            .show()
-        if (fromSms == null) { amount.requestFocus(); dialog.showKeyboard() }
+        if (existing != null) {
+            b.setNeutralButton(R.string.delete) { _, _ ->
+                a.confirm(a.getString(R.string.confirm_delete_txn), a.getString(R.string.delete)) {
+                    db.deleteManualTxn(existing.id)
+                    onSaved()
+                }
+            }
+        }
+        val dialog = b.show()
+        if (fromSms == null && existing == null) { amount.requestFocus(); dialog.showKeyboard() }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val amt = Ui.parseAmount(amount.text)
-            if (amt == null) { amount.error = a.getString(R.string.err_amount); amount.requestFocus(); return@setOnClickListener }
-            val type = if (inBtn.isChecked) TxnType.RECEIVED else TxnType.PAYMENT
-            // Keep the SMS time for Review items; otherwise noon of the chosen day (or now, for today).
-            val ts = when {
-                fromSms != null && day == epochDayOf(fromSms.ts) -> fromSms.ts
-                day == today() -> System.currentTimeMillis()
-                else -> startOfDayMillis(day) + 12 * 3_600_000L
+            if (amt == null) {
+                amount.error = a.getString(R.string.err_amount); amount.requestFocus(); Motion.shake(amount)
+                return@setOnClickListener
             }
-            val id = db.insertManualTxn(
-                source = sourceKeys[sourceSpin.selectedItemPosition],
-                type = type,
-                amount = amt,
-                counterparty = party.text.toString().trim().let { if (SmsParser.firstPhone(it) != null) SmsParser.normalizePhone(it) else it },
-                note = note.text.toString().trim(),
-                category = Categories.KEYS[category.selectedItemPosition],
-                ts = ts,
-                sender = fromSms?.sender,
-                body = fromSms?.body,
-            )
+            val type = if (inBtn.isChecked) TxnType.RECEIVED else TxnType.PAYMENT
+            val ts = startOfDayMillis(day) + minutes * 60_000L
+            val src = sourceKeys[sourceSpin.selectedItemPosition]
+            val cp = party.text.toString().trim().let { if (SmsParser.firstPhone(it) != null) SmsParser.normalizePhone(it) else it }
+            val cat = Categories.KEYS[category.selectedItemPosition]
+            val nt = note.text.toString().trim()
+            val ok = if (existing != null) {
+                db.updateManualTxn(existing.id, src, type, amt, cp, nt, cat, ts); true
+            } else {
+                db.insertManualTxn(src, type, amt, cp, nt, cat, ts, sender = fromSms?.sender, body = fromSms?.body) >= 0
+            }
             if (fromSms != null) db.deleteUnknown(fromSms.unknownId)
             dialog.dismiss()
-            a.toast(a.getString(if (id >= 0) R.string.txn_saved else R.string.txn_duplicate))
+            a.toast(a.getString(if (ok) R.string.txn_saved else R.string.txn_duplicate))
             onSaved()
         }
-        outBtn.isChecked = !inBtn.isChecked
     }
+
+    private fun plain(d: Double) = d.toBigDecimal().stripTrailingZeros().toPlainString()
+
+    private fun minutesOfDay(ts: Long): Int =
+        java.time.Instant.ofEpochMilli(ts).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { it.hour * 60 + it.minute }
 
     // ---------- transaction details ----------
 
@@ -232,12 +263,7 @@ object Forms {
             }
             .setNegativeButton(R.string.close, null)
         if (t.isManual) {
-            b.setNeutralButton(R.string.delete) { _, _ ->
-                a.confirm(a.getString(R.string.confirm_delete_txn), a.getString(R.string.delete)) {
-                    db.deleteManualTxn(t.id)
-                    onChanged()
-                }
-            }
+            b.setNeutralButton(R.string.edit) { _, _ -> newTxn(a, null, db.getTxn(t.id) ?: t) { onChanged() } }
         }
         b.show()
     }

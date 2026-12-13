@@ -22,4 +22,5 @@
     <color name="danger_tint">#3A1F1B</color>
     <color name="in_tint">#173326</color>
     <color name="due_text">#EDBA52</color>
+    <color name="splash_bg">#081517</color>
 </resources>

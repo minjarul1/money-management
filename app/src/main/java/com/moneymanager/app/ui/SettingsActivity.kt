@@ -1,6 +1,7 @@
 package com.moneymanager.app.ui
 
 import android.Manifest
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
@@ -9,32 +10,61 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.Spinner
+import android.widget.RadioGroup
 import android.widget.TextView
 import com.moneymanager.app.R
 import com.moneymanager.app.data.Backup
 import com.moneymanager.app.data.Prefs
-import com.moneymanager.app.sms.Sim
+import com.moneymanager.app.reminder.ReminderScheduler
 import com.moneymanager.app.sms.Sims
+import com.moneymanager.app.util.ReminderTime
 import com.moneymanager.app.util.dayString
 import com.moneymanager.app.util.today
 import java.time.LocalDate
 
+/** Settings. Every change is saved straight away (text fields when you leave the screen). */
 class SettingsActivity : BaseActivity() {
 
     private lateinit var name: EditText
     private lateinit var bkash: EditText
     private lateinit var template: EditText
     private lateinit var preview: TextView
-    private lateinit var simSpinner: Spinner
-    private lateinit var langSpinner: Spinner
-    private var sims: List<Sim> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         edgeToEdge(findViewById(R.id.root), findViewById(R.id.header), findViewById(R.id.body))
         findViewById<ImageButton>(R.id.back).setOnClickListener { finish() }
+
+        // Appearance: these restart the screen so the change shows at once.
+        Segs.fill(
+            findViewById(R.id.setTheme),
+            listOf(getString(R.string.same_as_phone), getString(R.string.theme_light), getString(R.string.theme_dark)),
+            THEMES.indexOf(Prefs.theme(this)).coerceAtLeast(0),
+        ) { i -> if (THEMES[i] != Prefs.theme(this)) { saveText(); Prefs.setTheme(this, THEMES[i]); recreate() } }
+        Segs.fill(
+            findViewById(R.id.setLang),
+            listOf(getString(R.string.same_as_phone), "English", "বাংলা"),
+            LANGS.indexOf(Prefs.lang(this)).coerceAtLeast(0),
+        ) { i -> if (LANGS[i] != Prefs.lang(this)) { saveText(); Prefs.setLang(this, LANGS[i]); recreate() } }
+
+        // Reminders
+        val time = findViewById<TextView>(R.id.setTime)
+        time.text = ReminderTime.label(Prefs.reminderMinutes(this))
+        time.setOnClickListener {
+            val m = Prefs.reminderMinutes(this)
+            TimePickerDialog(this, { _, h, min ->
+                val chosen = h * 60 + min
+                Prefs.setReminderMinutes(this, chosen)
+                ReminderScheduler.schedule(this)
+                val saved = Prefs.reminderMinutes(this)
+                time.text = ReminderTime.label(saved)
+                Motion.bounce(time)
+                toast(if (saved != chosen) getString(R.string.reminder_time_clamped, ReminderTime.label(saved))
+                else getString(R.string.reminder_time_saved, ReminderTime.label(saved)))
+            }, m / 60, m % 60, false).show()
+        }
+        loadSims()
 
         name = findViewById<EditText>(R.id.setName).apply { setText(Prefs.myName(this@SettingsActivity)) }
         bkash = findViewById<EditText>(R.id.setBkash).apply { setText(Prefs.myBkash(this@SettingsActivity)) }
@@ -47,21 +77,11 @@ class SettingsActivity : BaseActivity() {
         }
         listOf(name, bkash, template).forEach { it.addTextChangedListener(watcher) }
         updatePreview()
-
         findViewById<Button>(R.id.setResetTemplate).setOnClickListener {
             template.setText(Prefs.defaultTemplate(this))
         }
 
-        simSpinner = findViewById(R.id.setSim)
-        loadSims()
-        findViewById<TextView>(R.id.setSimHelp).setOnClickListener {
-            if (!Sims.canList(this)) requestPermissions(arrayOf(Manifest.permission.READ_PHONE_STATE), REQ_PHONE)
-        }
-
-        langSpinner = findViewById(R.id.setLang)
-        Ui.spinner(langSpinner, listOf(getString(R.string.lang_system), "English", "বাংলা"), LANGS.indexOf(Prefs.lang(this)).coerceAtLeast(0))
-
-        findViewById<Button>(R.id.setSave).setOnClickListener { save() }
+        // Data
         findViewById<Button>(R.id.setImport).setOnClickListener { importInbox {} }
         findViewById<Button>(R.id.setRemindNow).setOnClickListener { runRemindersNow {} }
         findViewById<Button>(R.id.setBackup).setOnClickListener {
@@ -83,6 +103,16 @@ class SettingsActivity : BaseActivity() {
         findViewById<TextView>(R.id.setAbout).text = getString(R.string.about, version)
     }
 
+    override fun onPause() {
+        super.onPause()
+        saveText()
+    }
+
+    private fun saveText() {
+        if (!::name.isInitialized) return
+        Prefs.save(this, name.text.toString(), bkash.text.toString(), template.text.toString())
+    }
+
     private fun updatePreview() {
         preview.text = Prefs.fillTemplate(
             template.text.toString().ifBlank { Prefs.defaultTemplate(this) },
@@ -94,35 +124,24 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun loadSims() {
-        sims = Sims.list(this)
-        val labels = listOf(getString(R.string.sim_default)) + sims.map { it.label }
-        val selected = sims.indexOfFirst { it.subId == Prefs.simId(this) } + 1
-        Ui.spinner(simSpinner, labels, selected)
-        findViewById<TextView>(R.id.setSimHelp).text = when {
+        val help = findViewById<TextView>(R.id.setSimHelp)
+        Segs.sims(this, findViewById<RadioGroup>(R.id.setSims), Prefs.simId(this),
+            askPermission = { requestPermissions(arrayOf(Manifest.permission.READ_PHONE_STATE), REQ_PHONE) },
+        ) { subId ->
+            Prefs.setSimId(this, subId)
+            toast(getString(R.string.saved))
+        }
+        help.text = when {
             !Sims.canList(this) -> getString(R.string.sim_need_permission)
-            sims.size <= 1 -> getString(R.string.sim_only_one)
+            Sims.list(this).size <= 1 -> getString(R.string.sim_only_one)
             else -> getString(R.string.sim_help)
         }
-        findViewById<TextView>(R.id.setSimHelp).setTextColor(
-            getColor(if (!Sims.canList(this)) R.color.primary else R.color.text_soft)
-        )
+        help.visibility = View.VISIBLE
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_PHONE) loadSims()
-    }
-
-    private fun save() {
-        Prefs.save(this, name.text.toString(), bkash.text.toString(), template.text.toString())
-        val simPos = simSpinner.selectedItemPosition
-        Prefs.setSimId(this, if (simPos <= 0) -1 else sims[simPos - 1].subId)
-        val lang = LANGS[langSpinner.selectedItemPosition.coerceIn(0, LANGS.lastIndex)]
-        toast(getString(R.string.saved))
-        if (lang != Prefs.lang(this)) {
-            Prefs.setLang(this, lang)
-            recreate()
-        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -156,6 +175,7 @@ class SettingsActivity : BaseActivity() {
 
     companion object {
         private val LANGS = listOf("", "en", "bn")
+        private val THEMES = listOf("", "light", "dark")
         private const val REQ_PHONE = 11
         private const val REQ_BACKUP = 12
         private const val REQ_RESTORE = 13

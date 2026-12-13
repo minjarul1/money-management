@@ -59,6 +59,12 @@ object Prefs {
     fun imported(ctx: Context): Boolean = sp(ctx).getBoolean("inbox_imported", false)
     fun setImported(ctx: Context) = sp(ctx).edit().putBoolean("inbox_imported", true).apply()
 
+    /** When the inbox was last checked for SMS the app missed (see InboxImporter.catchUp). */
+    fun lastCatchUp(ctx: Context): Long = sp(ctx).getLong("last_catch_up", 0L)
+    fun setLastCatchUp(ctx: Context, ts: Long) = sp(ctx).edit().putLong("last_catch_up", ts).apply()
+    fun catchUpVersion(ctx: Context): Int = sp(ctx).getInt("catch_up_version", 0)
+    fun setCatchUpVersion(ctx: Context, v: Int) = sp(ctx).edit().putInt("catch_up_version", v).apply()
+
     /**
      * The reminder text for [loan] right now: the person's own message if set, otherwise the
      * normal message before/on the due day and the late message after it.

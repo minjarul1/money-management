@@ -34,7 +34,11 @@ object SmsParser {
     private val AMOUNT = Regex("""(?:Tk\.?|BDT|Taka|৳)\s*$NUM""", IC)
     /** "5,000.00 BDT" (amount first), used when no amount follows a currency word. */
     private val AMOUNT_AFTER = Regex("""(?<![\d.,])$NUM\s*(?:Tk|BDT|Taka|৳)\b""", IC)
-    private val AMOUNT_LABEL = Regex("""Amount\s*:?\s*$NUM""", IC)
+    /** "Amount: 500", or a labelled line like "Received: 50.00" (CellFin) - the colon is required there. */
+    private val AMOUNT_LABEL = Regex(
+        """(?:Amount\s*:?|(?:Received|Sent|Paid|Deposited|Credited|Debited|Withdrawn|Transferred)\s*:)\s*$NUM""", IC)
+    /** "From: 20501234567890" - the other side of the transfer, when the message labels it. */
+    private val FROM_LABEL = Regex("""\bFrom\s*:\s*\+?([0-9]{6,})""", IC)
     private val FEE = Regex("""\b(?:Fee|Charge)\s*:?\s*(?:Tk\.?|BDT|৳)?\s*$NUM""", IC)
     private val BALANCE = Regex(
         """(?:Balance|Avl\.?\s*Bal\.?|Available\s+Bal(?:ance)?|Current\s+Bal(?:ance)?|\bBal\.?)\s*(?:is)?\s*:?\s*(?:Tk\.?|BDT|৳)?\s*$NUM""",
@@ -82,7 +86,7 @@ object SmsParser {
     fun sourceOf(sender: String, body: String, trusted: Map<String, String> = emptyMap()): String? {
         // Senders the person chose to track (may be a number; they were warned about spoofing).
         // Saved under the name they gave, so a bank that uses several numbers stays one source.
-        trusted[Banks.key(sender)]?.let { return it }
+        trusted[Banks.key(sender)]?.let { name -> return walletHeader(body) ?: name }
         val s = sender.uppercase().filter { it.isLetterOrDigit() }
         return when {
             "BKASH" in s -> "bKash"
@@ -114,9 +118,20 @@ object SmsParser {
         val fee = FEE.find(body)?.let { num(it.groupValues[1]) } ?: 0.0
         val balance = BALANCE.find(body)?.let { num(it.groupValues[1]) }
         val trxId = TRX.find(body)?.groupValues?.get(1)?.uppercase()
-        val counterparty = PHONE.find(body)?.groupValues?.get(1)
+        val counterparty = FROM_LABEL.find(body)?.groupValues?.get(1)?.let { PHONE.find(it)?.groupValues?.get(1) ?: it }
+            ?: PHONE.find(body)?.groupValues?.get(1)
             ?: ACCOUNT.find(body)?.groupValues?.get(1)
         return ParsedTxn(source, type, amount, fee, balance, counterparty, trxId)
+    }
+
+    /**
+     * A wallet named alone on the first line ("CellFin\nReceived: 50.00"): one bank number can send both
+     * its own messages and its wallet's, and the wallet's money belongs in the wallet's account.
+     */
+    fun walletHeader(body: String): String? {
+        val first = body.trim().lineSequence().firstOrNull()?.trim() ?: return null
+        if (first.length > 20) return null
+        return Banks.find(first)?.takeIf { it.wallet }?.name
     }
 
     /** The main amount of any money SMS (used to prefill a Review item), or null. */

@@ -161,4 +161,19 @@ class SmsParserTest {
         assertEquals("Islami Bank Bangladesh", Banks.findInText(body)!!.name)
         assertEquals(true, Banks.isTelco("Teletalk"))
     }
+
+    @Test fun cellFinFromBankNumber() {
+        // Real layout (numbers made up): the bank's number also sends CellFin wallet messages.
+        val body = "CellFin\nReceived: 50.00\nFrom: 20501234500011111\nTo CellFin: 01711000000\nTrxId: 9626121400001111 @14/12/2026 12:46 AM"
+        assertNull(SmsParser.parse("8801711000001", body))
+        val trusted = mapOf(Banks.key("8801711000001") to "Islami Bank Bangladesh")
+        val t = SmsParser.parse("8801711000001", body, trusted)!!
+        assertEquals("CellFin", t.source)
+        assertEquals(TxnType.RECEIVED, t.type)
+        assertEquals(50.0, t.amount, 0.001)
+        assertEquals("9626121400001111", t.trxId)
+        assertEquals("20501234500011111", t.counterparty)   // the bank account, not your own CellFin number
+        assertEquals(true, SmsParser.hasAmount(body))
+        assertEquals("CellFin", SmsParser.walletHeader(body))
+    }
 }

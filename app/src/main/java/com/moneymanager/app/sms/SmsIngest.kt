@@ -14,7 +14,11 @@ object SmsIngest {
         val parsed = SmsParser.parse(sender, body, mine)
         if (parsed == null) {
             // A trusted money sender, but we could not read it: keep it for the Review tab.
-            if (SmsParser.sourceOf(sender, body, mine) != null && SmsParser.hasAmount(body) && !SmsParser.isNoise(body)) {
+            // Also a bank message from an ordinary number the person has not tracked (Islami Bank and
+            // CellFin send from one): not trusted as a transaction, but kept in Review so it is not lost.
+            val known = SmsParser.sourceOf(sender, body, mine) != null ||
+                (Banks.isMobileNumber(sender) && (Banks.findInText(body) != null || SmsParser.walletHeader(body) != null))
+            if (known && SmsParser.hasAmount(body) && !SmsParser.isNoise(body)) {
                 db.insertUnknown(sender, body, ts)
             }
             return false

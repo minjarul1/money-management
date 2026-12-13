@@ -5,8 +5,29 @@ import android.provider.Telephony
 
 /** Reads past SMS from the inbox so history fills in on first run. Call from a background thread. */
 object InboxImporter {
-    fun import(ctx: Context, days: Int = 180): Int {
-        val since = System.currentTimeMillis() - days * 86_400_000L
+
+    /**
+     * Picks up SMS that arrived since the last look, in case the phone did not deliver them to the app
+     * (some phones, Infinix and Xiaomi among them, block apps in the background). Only newer messages are
+     * read, so Review items the person dismissed do not come back. Returns how many were added.
+     */
+    /** Raise when the parser learns formats it used to miss, to re-read the last two weeks once. */
+    private const val CATCH_UP_VERSION = 1
+
+    fun catchUp(ctx: Context): Int {
+        val now = System.currentTimeMillis()
+        val last = com.moneymanager.app.data.Prefs.lastCatchUp(ctx)
+        if (now - last < 30_000L) return 0
+        com.moneymanager.app.data.Prefs.setLastCatchUp(ctx, now)
+        // After an update that reads more formats, look back further once (CATCH_UP_VERSION).
+        val again = com.moneymanager.app.data.Prefs.catchUpVersion(ctx) < CATCH_UP_VERSION
+        if (again) com.moneymanager.app.data.Prefs.setCatchUpVersion(ctx, CATCH_UP_VERSION)
+        val since = if (last == 0L || again) now - 14 * 86_400_000L else last - 60_000L
+        return import(ctx, sinceTs = since)
+    }
+
+    fun import(ctx: Context, days: Int = 180, sinceTs: Long? = null): Int {
+        val since = sinceTs ?: (System.currentTimeMillis() - days * 86_400_000L)
         var added = 0
         val trusted = com.moneymanager.app.data.Db.get(ctx).trusted()
         try {

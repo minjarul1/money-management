@@ -233,7 +233,10 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
             put("category", category)
             put("account_id", accountFor(p.source, body))
         }
-        return writableDatabase.insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+        val id = writableDatabase.insertWithOnConflict("txns", null, v, SQLiteDatabase.CONFLICT_IGNORE)
+        // Read now (e.g. after a parser update): it no longer needs to wait in Review.
+        if (id >= 0) writableDatabase.delete("unknown_sms", "msg_key = ?", arrayOf(msgKey(sender, body)))
+        return id
     }
 
     /** The account an SMS belongs to; a new account is made the first time a sender is seen. */

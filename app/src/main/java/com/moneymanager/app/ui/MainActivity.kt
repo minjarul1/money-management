@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import com.moneymanager.app.R
+import com.moneymanager.app.sms.InboxImporter
 import com.moneymanager.app.online.Online
 import com.moneymanager.app.data.Db
 import com.moneymanager.app.data.Prefs
@@ -104,6 +105,17 @@ class MainActivity : BaseActivity() {
         super.onResume()
         refresh()
         Online.onMainResume(this) { refresh() }
+        catchUpSms()
+    }
+
+    /** Adds SMS the phone did not hand to the app while it was closed (see InboxImporter.catchUp). */
+    private fun catchUpSms() {
+        if (!Prefs.imported(this) || !has(Manifest.permission.READ_SMS)) return
+        val app = applicationContext
+        Thread {
+            val n = InboxImporter.catchUp(app)
+            if (n > 0) runOnUiThread { if (!isDestroyed) refresh() }
+        }.start()
     }
 
     private fun navItem(id: Int, icon: Int, label: Int): NavItem {

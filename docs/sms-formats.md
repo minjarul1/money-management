@@ -41,6 +41,11 @@ Built-in bank list with sender IDs: `sms/Banks.kt` (state, Islamic, private bank
 | Type | Sample |
 |---|---|
 | Received | `You have received Tk 1,200.00 from 01711000000 in your CellFin account. Balance Tk 3,450.50. TrxID CF12AB34CD` |
+| Received (from the Islami Bank number, multi-line) | `CellFin` / `Received: 50.00` / `From: 20501234500011111` / `To CellFin: 01711000000` / `TrxId: 9626121400001111 @14/12/2026 12:46 AM` |
+
+The multi-line one is real wording (numbers made up). It has no "Tk", so the amount is read from the
+`Received:` label; the first line names the wallet, so it is saved under CellFin even though it comes
+from the bank's tracked number.
 
 The IBBL and CellFin wordings above are reconstructed from common formats; add real (anonymised) ones as they turn up.
 

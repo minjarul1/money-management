@@ -1,6 +1,15 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-14 (v0.9.1, installed, not yet opened on the phone):** CellFin credits were not added.
+  Cause: the Islami Bank number also sends CellFin messages written `CellFin / Received: 50.00 / From: …
+  / To CellFin: … / TrxId: …` with no "Tk", so no amount was found; untracked bank SMS from a number
+  were dropped instead of going to Review. Fixed: labelled amounts ("Received: 50.00"), "From:" as the
+  counterparty, first-line wallet name → source CellFin, bank-looking SMS from untracked numbers go to
+  Review, Review items are removed once their SMS becomes a transaction, and `InboxImporter.catchUp` on
+  every app open reads SMS the phone did not deliver (Infinix blocks background apps), with a one-time
+  14-day re-read after this update. **Next:** the user opens the app (and tracks the IBBL number if not
+  done); check CellFin and Islami Bank credits appear.
 - **2026-12-14 (v0.9.0, installed on the phone, opens fine, DB v5 migration OK):** **other banks' SMS**.
   The user's Islami Bank credit SMS were ignored because IBBL sends from an ordinary mobile number
   (anti-spoofing). Added `sms/Banks.kt` (60+ Bangladeshi banks/wallets with sender IDs, bank name found

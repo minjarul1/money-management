@@ -7,11 +7,11 @@ import android.os.Looper
 import android.view.View
 import android.widget.TextView
 import com.moneymanager.app.R
-import com.moneymanager.app.flavor.Flavor
+import com.moneymanager.app.online.Online
 
 /**
  * Opening screen: the violet folder opens and its papers spring out (FolderView), then the app opens
- * (the online version opens the sign-in screen first if needed). Tap anywhere to skip; skipped entirely
+ * (first run asks Offline or Online; Online opens the sign-in screen if needed). Tap anywhere to skip; skipped entirely
  * when the phone's "Remove animations" setting is on.
  */
 class IntroActivity : BaseActivity() {
@@ -55,7 +55,7 @@ class IntroActivity : BaseActivity() {
     private fun next() {
         if (left) return
         left = true
-        startActivity(Flavor.afterIntro(this))
+        startActivity(Online.afterIntro(this))
         @Suppress("DEPRECATION")
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
         finish()

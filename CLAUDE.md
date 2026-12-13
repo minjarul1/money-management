@@ -8,12 +8,13 @@ A lightweight Android app (personal use, sideloaded APK) that:
 1. Reads SMS from the SIM and turns bKash / Nagad / Rocket / bank messages into transactions automatically.
 2. Tracks money lent to people (loans) and repayments.
 3. Sends polite loan reminders by SMS from the SIM (and email via the mail app).
-Two versions are built from one codebase (Gradle product flavors, decided 2026-12-13, see roadmap):
-- **offline** (`com.moneymanager.app`): no account, no INTERNET permission. The original app.
-- **online** (`com.moneymanager.app.online`): sign in with an emailed (or optional SMS) one-time code and
-  sync to a **self-hosted** server (`server/`), which also serves the web dashboard.
-Online-only code lives in `app/src/online/` (package `flavor`); `app/src/offline/` holds the no-op twin
-of `flavor/Flavor.kt`. Shared code calls only `Flavor.*` and never imports online classes.
+One app, two modes (decided 2026-12-14, see roadmap), chosen on first run and in Settings:
+- **Offline** (default choice offered first): no account, and the app makes **no network connections**.
+- **Online**: sign in with an emailed (or optional SMS) one-time code and sync to a **self-hosted**
+  server (`server/`), which also serves the web dashboard.
+Online code lives in `online/` (`Online.kt` = mode + gate + sync hooks, `Account`, `Api`, `Sync`,
+`LoginActivity`). Every network call must check `Account.isOnline(ctx)` first.
+Open source under the MIT license (`LICENSE`); hosting guide in `docs/HOSTING.md`.
 
 ## Tech rules (keep it lightweight)
 - Kotlin, native Android, **no third-party libraries** and no AndroidX unless there is a clear, written reason in the roadmap.
@@ -29,18 +30,19 @@ of `flavor/Flavor.kt`. Shared code calls only `Flavor.*` and never imports onlin
   - Scheduling: `AlarmManager` (`reminder/ReminderScheduler.kt`), not WorkManager.
 - minSdk 26, target the latest stable SDK. Release APK should stay under ~2 MB.
 - Build: Android Gradle Plugin 9.x with built-in Kotlin (do not add the `kotlin-android` plugin), Gradle wrapper, JDK 17+.
-- Package: `com.moneymanager.app`. Folders: `data/` (DB, prefs), `sms/` (read, parse, send), `reminder/`, `ui/`, `util/`.
+- Package: `com.moneymanager.app`. Folders: `data/` (DB, prefs), `sms/` (read, parse, send), `reminder/`, `ui/`, `util/`, `online/`.
 
 ## Privacy & safety rules
-- Offline version: all data stays on the phone; it has **no INTERNET permission** (only `src/online/AndroidManifest.xml` adds it).
-- Online version: talks only to the server address the person chose (no analytics, no third-party
+- Offline mode: all data stays on the phone and nothing is sent anywhere. (The app has the INTERNET
+  permission only for Online mode; keep every network call behind `Account.isOnline`.)
+- Online mode: talks only to the server address the person chose (no analytics, no third-party
   services). Sync = merge (download → import → upload with a version check); nothing is deleted by sync.
   Tokens and codes are stored hashed on the server; never log tokens or synced money data.
 - Server (`server/`): Node.js 22.13+, **zero npm dependencies** (built-in `node:sqlite`, `node:http`, raw SMTP).
   Keep it one file + `public/`; run `npm test` in `server/` after changing it.
 - `allowBackup=false` plus `data_extraction_rules.xml` excluding everything (no cloud backup or device transfer);
   the only way data leaves the phone is the backup file the person saves themselves. Never log SMS bodies, balances or phone numbers to Logcat.
-- **Never commit real SMS, real phone numbers, account numbers or names.** Test samples must be anonymised (use 017XXXXXXXX-style fake numbers like 01711000000).
+- The repository is **public**. **Never commit real SMS, real phone numbers, account numbers or names.** Test samples must be anonymised (use 017XXXXXXXX-style fake numbers like 01711000000).
 - Only trust money SMS from known senders (alphanumeric IDs such as `bKash`, `NAGAD`, bank names, or Rocket's `16216`). Messages from ordinary phone numbers are never treated as transactions (anti-spoofing).
 
 ## SMS parsing rules

@@ -1,9 +1,9 @@
-package com.moneymanager.app.flavor
+package com.moneymanager.app.online
 
 import android.content.Context
 import com.moneymanager.app.R
 
-/** The signed-in account and sync state (private app storage; never logged). */
+/** Offline/online choice, the signed-in account and sync state (private app storage; never logged). */
 object Account {
     private fun sp(ctx: Context) = ctx.getSharedPreferences("account", Context.MODE_PRIVATE)
 
@@ -11,6 +11,14 @@ object Account {
         sp(ctx).getString("server", null)?.takeIf { it.isNotBlank() } ?: ctx.getString(R.string.default_server)
 
     fun setServer(ctx: Context, url: String) = sp(ctx).edit().putString("server", normalize(url)).apply()
+
+    /** "" = not chosen yet (asked after the opening animation), "offline" or "online". */
+    fun mode(ctx: Context): String = sp(ctx).getString("mode", "") ?: ""
+    fun setMode(ctx: Context, mode: String) = sp(ctx).edit().putString("mode", mode).apply()
+    fun isOnline(ctx: Context) = mode(ctx) == ONLINE
+
+    const val OFFLINE = "offline"
+    const val ONLINE = "online"
 
     fun token(ctx: Context): String? = sp(ctx).getString("token", null)
     fun who(ctx: Context): String = sp(ctx).getString("who", "") ?: ""

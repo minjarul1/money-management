@@ -1,4 +1,4 @@
-package com.moneymanager.app.flavor
+package com.moneymanager.app.online
 
 import android.content.Context
 import com.moneymanager.app.data.Backup

@@ -17,25 +17,10 @@ android {
         applicationId = "com.moneymanager.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.6.0"
-    }
-
-    // Two apps from one codebase (see docs/ROADMAP.md, "Online version"):
-    //   offline: no account, no INTERNET permission, everything stays on the phone (the original app)
-    //   online:  sign in with an email/phone code and sync to a self-hosted server (../server)
-    flavorDimensions += "mode"
-    productFlavors {
-        create("offline") {
-            dimension = "mode"
-        }
-        create("online") {
-            dimension = "mode"
-            applicationIdSuffix = ".online"
-            versionNameSuffix = "-online"
-            // Default server shown on the login screen; set onlineServer=https://... in gradle.properties.
-            resValue("string", "default_server", (project.findProperty("onlineServer") as String?) ?: "")
-        }
+        versionCode = 8
+        versionName = "0.7.0"
+        // Server pre-filled on the sign-in screen (Online mode): -PonlineServer=https://money.example.com
+        resValue("string", "default_server", (project.findProperty("onlineServer") as String?) ?: "")
     }
 
     buildFeatures {

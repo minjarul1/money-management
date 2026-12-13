@@ -162,12 +162,20 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
+            <Button
+                android:id="@+id/loginOffline"
+                style="@style/Btn.Ghost"
+                android:layout_width="wrap_content"
+                android:layout_marginTop="24dp"
+                android:background="@null"
+                android:text="@string/login_use_offline" />
+
             <TextView
                 android:id="@+id/loginServer"
                 style="@style/T.Meta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="4dp"
                 android:background="?android:attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"

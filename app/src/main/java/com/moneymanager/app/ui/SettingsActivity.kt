@@ -13,7 +13,7 @@ import android.widget.ImageButton
 import android.widget.RadioGroup
 import android.widget.TextView
 import com.moneymanager.app.R
-import com.moneymanager.app.flavor.Flavor
+import com.moneymanager.app.online.Online
 import com.moneymanager.app.data.Backup
 import com.moneymanager.app.data.Prefs
 import com.moneymanager.app.reminder.ReminderScheduler
@@ -38,7 +38,7 @@ class SettingsActivity : BaseActivity() {
         setContentView(R.layout.activity_settings)
         edgeToEdge(findViewById(R.id.root), findViewById(R.id.header), findViewById(R.id.body))
         findViewById<ImageButton>(R.id.back).setOnClickListener { finish() }
-        Flavor.settings(this, findViewById(R.id.flavorSection))
+        Online.settings(this, findViewById(R.id.modeSection))
 
         // Appearance: these restart the screen so the change shows at once.
         Segs.fill(

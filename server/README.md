@@ -1,8 +1,11 @@
-# Money Manager server (for the Online app)
+# Money Manager server (for Online mode)
 
-One small program that gives the **Money Manager Online** phone app accounts, sync and a web
+One small program that gives the Money Manager app's **Online mode** accounts, sync and a web
 dashboard. It has **no dependencies**: you only need [Node.js](https://nodejs.org) 22.13 or newer.
-Data is kept in one SQLite file in `data/`. The **offline** app does not need this at all.
+Data is kept in one SQLite file in `data/`. Offline mode does not need it at all.
+
+**Full step-by-step guide (Oracle Cloud free server, any VPS, Docker, Windows): [docs/HOSTING.md](../docs/HOSTING.md).**
+On a Linux server the quickest way is `sudo bash deploy/install.sh --domain money.example.com`.
 
 ## Run it
 
@@ -49,7 +52,7 @@ On your own Wi-Fi, `http://` is fine. Across the internet use **https**, so mone
 
 Anyone can run their own copy. If you run one for friends, they just type your address in the app.
 To make the app open with your server already filled in, build it with
-`./gradlew assembleOnlineRelease -PonlineServer=https://money.example.com`.
+`./gradlew assembleRelease -PonlineServer=https://money.example.com`.
 
 ## What is stored, and backups
 

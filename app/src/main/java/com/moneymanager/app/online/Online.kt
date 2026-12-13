@@ -1,4 +1,4 @@
-package com.moneymanager.app.flavor
+package com.moneymanager.app.online
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -13,29 +13,41 @@ import android.widget.TextView
 import com.moneymanager.app.R
 import com.moneymanager.app.ui.BaseActivity
 import com.moneymanager.app.ui.MainActivity
+import com.moneymanager.app.ui.ModeActivity
 import com.moneymanager.app.ui.Motion
+import com.moneymanager.app.ui.Segs
 
-/** Online version: an account (email/phone code) and sync with the person's own server. */
-object Flavor {
-    const val ONLINE = true
+/**
+ * Offline / online mode. Offline never touches the network.
+ * Online = an account (email or phone code) and sync with the person's own server.
+ */
+object Online {
 
     /** Sync again when the app is opened if the last sync is older than this. */
     private const val AUTO_SYNC_MS = 10 * 60 * 1000L
 
     @Volatile private var syncing = false
 
-    fun afterIntro(a: Activity): Intent =
-        Intent(a, if (Account.signedIn(a)) MainActivity::class.java else LoginActivity::class.java)
+    /** Where to go after the opening animation (or when a screen needs the mode settled first). */
+    fun next(a: Activity): Intent = Intent(a, when {
+        Account.mode(a).isEmpty() -> ModeActivity::class.java
+        Account.isOnline(a) && !Account.signedIn(a) -> LoginActivity::class.java
+        else -> MainActivity::class.java
+    })
 
+    fun afterIntro(a: Activity): Intent = next(a)
+
+    /** False if the mode is not chosen yet, or online mode needs a sign-in first (that screen opens). */
     fun gate(a: Activity): Boolean {
-        if (Account.signedIn(a)) return true
-        a.startActivity(Intent(a, LoginActivity::class.java))
+        val n = next(a)
+        if (n.component?.className == MainActivity::class.java.name) return true
+        a.startActivity(n)
         a.finish()
         return false
     }
 
     fun onMainResume(a: BaseActivity, onDataChanged: () -> Unit) {
-        if (!Account.signedIn(a) || syncing) return
+        if (!Account.isOnline(a) || !Account.signedIn(a) || syncing) return
         if (System.currentTimeMillis() - Account.lastSync(a) < AUTO_SYNC_MS) return
         sync(a) { r ->
             when (r) {
@@ -59,6 +71,32 @@ object Flavor {
         host.removeAllViews()
         host.visibility = View.VISIBLE
         val v = LayoutInflater.from(a).inflate(R.layout.settings_account, host, true)
+        val online = Account.isOnline(a)
+        Segs.fill(
+            v.findViewById(R.id.accMode),
+            listOf(a.getString(R.string.mode_offline), a.getString(R.string.mode_online)),
+            if (online) 1 else 0,
+        ) { i ->
+            if (i == 1 && !Account.isOnline(a)) {
+                Account.setMode(a, Account.ONLINE)
+                toLogin(a)
+            } else if (i == 0 && Account.isOnline(a)) {
+                a.confirm(a.getString(R.string.mode_go_offline_confirm), a.getString(R.string.mode_go_offline)) {
+                    val token = Account.token(a)
+                    val server = Account.server(a)
+                    if (token != null) Thread { runCatching { Api.call(server, "POST", "/api/logout", org.json.JSONObject(), token) } }.start()
+                    Account.signOut(a)
+                    Account.setMode(a, Account.OFFLINE)
+                    a.toast(a.getString(R.string.mode_now_offline))
+                    settings(a, host)
+                }
+            }
+        }
+        v.findViewById<TextView>(R.id.accModeHelp).setText(if (online) R.string.mode_online_desc else R.string.mode_offline_desc)
+        val signedIn = online && Account.signedIn(a)
+        v.findViewById<View>(R.id.accCard).visibility = if (signedIn) View.VISIBLE else View.GONE
+        v.findViewById<View>(R.id.accActions).visibility = if (signedIn) View.VISIBLE else View.GONE
+        if (!signedIn) return
         val status = v.findViewById<TextView>(R.id.accStatus)
         val syncBtn = v.findViewById<Button>(R.id.accSync)
         val server = Account.server(a)

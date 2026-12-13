@@ -1,9 +1,19 @@
 {
   "name": "money-manager-server",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Self-hosted sync server and web dashboard for the Money Manager Online app. No dependencies.",
   "type": "module",
-  "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node server.mjs", "test": "node --test test.mjs" }
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test.mjs"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/minjarul1/money-management.git"
+  }
 }

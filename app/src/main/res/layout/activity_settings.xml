@@ -56,9 +56,9 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- Online version: account and sync (empty in the offline version) -->
+            <!-- Offline / online mode, and the account when online -->
             <LinearLayout
-                android:id="@+id/flavorSection"
+                android:id="@+id/modeSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"

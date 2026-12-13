@@ -1,6 +1,16 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-14 (v0.7.0):** **one app with two modes** instead of two apps (user's decision).
+  First run (after the opening animation) asks *Offline* or *Online* (`ui/ModeActivity`); Settings ›
+  *Offline or online* switches any time (going offline signs out, keeps all data). Product flavors removed;
+  online code moved to `online/`. Offline mode makes no network calls (INTERNET is in the manifest for Online).
+  Project made **open source (MIT)**. Hosting: `server/deploy/install.sh` (Ubuntu/Debian/Oracle Linux:
+  Node 24, systemd service under its own user, Caddy HTTPS for `--domain`, VM firewall, daily SQLite
+  backup, `--update`) and `docs/HOSTING.md` (Oracle Cloud Always Free step by step, VPS, Docker, Windows,
+  Gmail app password, SMS gateway, security checklist, troubleshooting).
+  **Next:** user creates the Oracle VM + DuckDNS name and runs the install script; set Gmail SMTP;
+  install v0.7.0 on the phone, choose Online, sign in, sync, open the dashboard.
 - **2026-12-13 (v0.6.0, built, not installed: phone unplugged):** two versions + self-hosted server.
   **Decision (user, 2026-12-13):** add an *online* version with login and sync; the *offline* version
   stays exactly as before with no INTERNET permission. Server must be easy to self-host by anyone.
@@ -89,6 +99,6 @@
 
 ## Phase 3 — Email & web (INTERNET allowed in the *online* version only, decided 2026-12-13)
 - [ ] Automatic email reminders (Gmail API or SMTP)
-- [x] Self-hosted backend + web dashboard + sync (online version, v0.6.0)
+- [x] Self-hosted backend + web dashboard + sync (Online mode; v0.6.0, one app since v0.7.0)
 - [ ] Sync edits/deletions (per-row change times) instead of add-only merge
 - [ ] bKash payment link in reminders (needs bKash merchant account)

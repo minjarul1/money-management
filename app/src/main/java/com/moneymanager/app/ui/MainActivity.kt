@@ -19,7 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import com.moneymanager.app.R
-import com.moneymanager.app.flavor.Flavor
+import com.moneymanager.app.online.Online
 import com.moneymanager.app.data.Db
 import com.moneymanager.app.data.Prefs
 import com.moneymanager.app.reminder.ReminderScheduler
@@ -47,7 +47,7 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!Flavor.gate(this)) return
+        if (!Online.gate(this)) return
         setContentView(R.layout.activity_main)
         db = Db.get(this)
         list = findViewById(R.id.list)
@@ -101,7 +101,7 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
-        Flavor.onMainResume(this) { refresh() }
+        Online.onMainResume(this) { refresh() }
     }
 
     private fun navItem(id: Int, icon: Int, label: Int): NavItem {

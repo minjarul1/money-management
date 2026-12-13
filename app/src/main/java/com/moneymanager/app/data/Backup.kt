@@ -24,7 +24,7 @@ object Backup {
             ?: error("Cannot write the file")
     }
 
-    /** Everything as one JSON document (also what the online version uploads). Background thread. */
+    /** Everything as one JSON document (also what Online mode uploads). Background thread. */
     fun exportJson(ctx: Context): String {
         val db = Db.get(ctx).readableDatabase
         val root = JSONObject().put("app", "money-manager").put("format", FORMAT).put("exported", System.currentTimeMillis())

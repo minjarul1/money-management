@@ -1,4 +1,4 @@
-package com.moneymanager.app.flavor
+package com.moneymanager.app.online
 
 import android.app.AlertDialog
 import android.content.Intent
@@ -76,6 +76,10 @@ class LoginActivity : BaseActivity() {
             override fun afterTextChanged(s: Editable?) { if (s?.length == 6) verifyCode() }
         })
         findViewById<TextView>(R.id.loginServer).setOnClickListener { askServer(null) }
+        findViewById<Button>(R.id.loginOffline).setOnClickListener {
+            Account.setMode(this, Account.OFFLINE)
+            openApp()
+        }
         showServer()
         checkServer()
     }

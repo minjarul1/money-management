@@ -1,4 +1,4 @@
-package com.moneymanager.app.flavor
+package com.moneymanager.app.online
 
 import org.json.JSONObject
 import java.io.IOException

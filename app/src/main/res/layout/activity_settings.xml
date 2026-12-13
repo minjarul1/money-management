@@ -195,6 +195,20 @@
                 android:layout_marginTop="8dp"
                 android:text="@string/autosave_note" />
 
+            <TextView style="@style/T.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="36dp" android:text="@string/snd_settings_section" android:textSize="18sp" />
+            <TextView
+                style="@style/T.Meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/snd_settings_help" />
+            <Button
+                android:id="@+id/setSenders"
+                style="@style/Btn.Ghost"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="@string/snd_title" />
+
             <TextView style="@style/T.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="36dp" android:text="@string/sec_data" android:textSize="18sp" />
 
             <Button

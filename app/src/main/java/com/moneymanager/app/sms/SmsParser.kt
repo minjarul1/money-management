@@ -31,11 +31,13 @@ object SmsParser {
     private val IC = setOf(RegexOption.IGNORE_CASE)
     private const val NUM = """([0-9][0-9,]*(?:\.[0-9]+)?)"""
 
-    private val AMOUNT = Regex("""(?:Tk\.?|BDT|৳)\s*$NUM""", IC)
+    private val AMOUNT = Regex("""(?:Tk\.?|BDT|Taka|৳)\s*$NUM""", IC)
+    /** "5,000.00 BDT" (amount first), used when no amount follows a currency word. */
+    private val AMOUNT_AFTER = Regex("""(?<![\d.,])$NUM\s*(?:Tk|BDT|Taka|৳)\b""", IC)
     private val AMOUNT_LABEL = Regex("""Amount\s*:?\s*$NUM""", IC)
     private val FEE = Regex("""\b(?:Fee|Charge)\s*:?\s*(?:Tk\.?|BDT|৳)?\s*$NUM""", IC)
     private val BALANCE = Regex(
-        """(?:Balance|Avl\.?\s*Bal\.?|Available\s+Bal(?:ance)?|Current\s+Bal(?:ance)?)\s*(?:is)?\s*:?\s*(?:Tk\.?|BDT|৳)?\s*$NUM""",
+        """(?:Balance|Avl\.?\s*Bal\.?|Available\s+Bal(?:ance)?|Current\s+Bal(?:ance)?|\bBal\.?)\s*(?:is)?\s*:?\s*(?:Tk\.?|BDT|৳)?\s*$NUM""",
         IC,
     )
     private val TRX = Regex("""(?:TrxID|TxnID|Trx\s*ID|Txn\s*ID|Transaction\s*ID)\s*:?\s*([A-Za-z0-9]{6,})""", IC)
@@ -51,6 +53,10 @@ object SmsParser {
         "failed", "unsuccessful", "declined", "insufficient",
     )
 
+    /** Promotions ("get cashback up to Tk 500"): ignored only when there is no balance or TrxID, since
+     *  real receipts sometimes end with an ad line. */
+    private val PROMO = listOf("cashback", "offer", "discount", "apply now", "eligible", "chance to win")
+
     /** Keyword → type. Order matters: the first match wins. */
     private val TYPE_RULES = listOf(
         "cash out" to TxnType.CASH_OUT, "cashout" to TxnType.CASH_OUT,
@@ -63,20 +69,27 @@ object SmsParser {
         "add money" to TxnType.ADD_MONEY, "added" to TxnType.ADD_MONEY,
         "debited" to TxnType.DEBIT, "withdraw" to TxnType.DEBIT, "purchase" to TxnType.DEBIT,
         "credited" to TxnType.CREDIT, "deposit" to TxnType.CREDIT,
+        "remittance" to TxnType.CREDIT, "fund in" to TxnType.CREDIT,
+        "withdrawn" to TxnType.DEBIT, "transferred to" to TxnType.DEBIT, "fund transfer" to TxnType.DEBIT,
+        // last resort: the bare words
+        "credit" to TxnType.CREDIT, "debit" to TxnType.DEBIT,
     )
 
     /**
      * Which wallet/bank sent this, or null if the sender is not trusted.
      * Ordinary phone numbers are never trusted (anti-spoofing).
      */
-    fun sourceOf(sender: String, body: String): String? {
+    fun sourceOf(sender: String, body: String, trusted: Map<String, String> = emptyMap()): String? {
+        // Senders the person chose to track (may be a number; they were warned about spoofing).
+        // Saved under the name they gave, so a bank that uses several numbers stays one source.
+        trusted[Banks.key(sender)]?.let { return it }
         val s = sender.uppercase().filter { it.isLetterOrDigit() }
         return when {
             "BKASH" in s -> "bKash"
             "NAGAD" in s -> "Nagad"
             "ROCKET" in s || s == "16216" -> "Rocket"
             "UPAY" in s -> "Upay"
-            s.none { it.isDigit() } && BANK_SENDERS.any { it in s } -> sender.trim()
+            s.none { it.isDigit() } && (Banks.find(sender) != null || BANK_SENDERS.any { it in s }) -> sender.trim()
             s.isNotEmpty() && s.none { it.isDigit() } && BANK_WORDS.containsMatchIn(body) -> sender.trim()
             else -> null
         }
@@ -84,13 +97,15 @@ object SmsParser {
 
     fun isNoise(body: String): Boolean {
         val lower = body.lowercase()
-        return NOISE.any { it in lower }
+        if (NOISE.any { it in lower }) return true
+        return PROMO.any { it in lower } && !BALANCE.containsMatchIn(body) && !TRX.containsMatchIn(body)
     }
 
-    fun hasAmount(body: String): Boolean = AMOUNT.containsMatchIn(body) || AMOUNT_LABEL.containsMatchIn(body)
+    fun hasAmount(body: String): Boolean =
+        AMOUNT.containsMatchIn(body) || AMOUNT_LABEL.containsMatchIn(body) || AMOUNT_AFTER.containsMatchIn(body)
 
-    fun parse(sender: String, body: String): ParsedTxn? {
-        val source = sourceOf(sender, body) ?: return null
+    fun parse(sender: String, body: String, trusted: Map<String, String> = emptyMap()): ParsedTxn? {
+        val source = sourceOf(sender, body, trusted) ?: return null
         if (isNoise(body)) return null
         val lower = body.lowercase()
         val type = TYPE_RULES.firstOrNull { it.first in lower }?.second ?: return null
@@ -118,6 +133,10 @@ object SmsParser {
             return num(m.groupValues[1])
         }
         return AMOUNT_LABEL.find(body)?.let { num(it.groupValues[1]) }
+            ?: AMOUNT_AFTER.findAll(body).firstOrNull { m ->
+                val before = body.substring(maxOf(0, m.range.first - 20), m.range.first).lowercase()
+                "bal" !in before && "fee" !in before
+            }?.let { num(it.groupValues[1]) }
     }
 
     private fun num(s: String): Double? = s.replace(",", "").trimEnd('.').toDoubleOrNull()

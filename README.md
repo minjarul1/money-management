@@ -7,6 +7,9 @@ A small, private money manager for Bangladesh, as an Android app with an optiona
   sender go into the right account (two accounts at one bank are told apart by the last 4 digits), the
   balance follows the newest SMS or the balance you typed, and each account shows money in, money out and
   spending by category for the month.
+- **Any Bangladeshi bank**: a built-in list of 60+ banks and wallets (state, Islamic and private banks,
+  CellFin, Upay, Tap…). *Find bank SMS* shows money messages the app isn't reading yet, so you can check
+  them and track a sender, including banks that send from a phone number.
 - **Tracks money you lent** and who has paid back, with due dates and times.
 - **Sends polite reminders by SMS** from your own SIM: before the due date, on the day, and (firmer but still
   polite) when someone is late, on a schedule you set for each person.

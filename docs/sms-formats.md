@@ -26,6 +26,26 @@ The samples below are *assumed* formats written from common patterns. Replace th
 | Debit | `Your A/C XXXX1234 has been debited by BDT 5,000.00 on 12-Dec-2026. Avl Bal BDT 20,000.00` |
 | Credit | `Your A/C XXXX1234 has been credited with BDT 10,000.00 on 12-Dec-2026. Avl Bal BDT 30,000.00` |
 
+| Credit, amount first | `5,000.00 BDT deposited to A/C ***5678 on 12/12/2026. Current Balance 9,000.00 BDT` |
+| POS debit, short "Bal" | `A/C ***1111 debited BDT 700.00 for POS purchase. Bal BDT 2,300.00` |
+
+Built-in bank list with sender IDs: `sms/Banks.kt` (state, Islamic, private banks, wallets, finance companies).
+
+## Islami Bank (sends from an ordinary mobile number, read only once the person tracks it)
+| Type | Sample |
+|---|---|
+| ATM/credit | `Dear Customer ATM Tk 200 has been credited to A/C123**00011111 Balance Tk.201.87 Islami Bank Help:01711000000` |
+| Credit (`IBBL`) | `Dear Customer, Your A/C No. 2050****1234 has been credited by BDT 5,000.00 on 13-12-2026 10:15. Avl Bal: BDT 12,345.67. Islami Bank` |
+
+## CellFin (sender: `CellFin`)
+| Type | Sample |
+|---|---|
+| Received | `You have received Tk 1,200.00 from 01711000000 in your CellFin account. Balance Tk 3,450.50. TrxID CF12AB34CD` |
+
+The IBBL and CellFin wordings above are reconstructed from common formats; add real (anonymised) ones as they turn up.
+
 ## Ignored
 - OTP / verification codes, failed or declined transactions.
-- Any "money" SMS from an ordinary phone number (could be a scam).
+- Promotions (cashback, offer, discount…) unless the message also has a balance or TrxID.
+- Any "money" SMS from an ordinary phone number (could be a scam), **unless the person tracks that
+  number** on *Find bank SMS* (some banks, such as Islami Bank, send from numbers; the app warns first).

@@ -14,6 +14,7 @@ import com.moneymanager.app.R
 import com.moneymanager.app.data.Account
 import com.moneymanager.app.data.AccountSummary
 import com.moneymanager.app.data.Db
+import com.moneymanager.app.sms.Banks
 import com.moneymanager.app.ui.Forms.showKeyboard
 
 /** Kinds of account, their names and colours, and the add/edit/balance dialogs. */
@@ -84,9 +85,24 @@ object AccountForms {
             filling = false
         }
         source.addTextChangedListener(watcher { if (!filling) sourceTouched = true })
+        val pick = view.findViewById<View>(R.id.accPickBank)
+        pick.setOnClickListener {
+            val banks = Banks.ALL.filter { !it.wallet }.sortedBy { it.name }
+            AlertDialog.Builder(a)
+                .setTitle(R.string.acc_pick_bank)
+                .setItems(banks.map { it.name }.toTypedArray()) { _, i ->
+                    val b = banks[i]
+                    name.setText(b.name)
+                    filling = true; source.setText(b.keys.first()); filling = false
+                    sourceTouched = true
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
         name.addTextChangedListener(watcher { autoFill() })
         kind.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                pick.visibility = if (KINDS[pos] == "bank" || KINDS[pos] == "card") View.VISIBLE else View.GONE
                 // A blank name, or one that is just a kind's name, follows the kind; a typed name is kept.
                 val labels = kindLabels(a)
                 val current = name.text.toString()

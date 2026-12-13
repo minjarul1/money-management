@@ -43,6 +43,7 @@
         <activity android:name=".ui.ModeActivity" android:exported="false" />
         <activity android:name=".online.LoginActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.AccountActivity" android:exported="false" />
+        <activity android:name=".ui.SendersActivity" android:exported="false" />
         <activity android:name=".ui.LoanActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.SettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 

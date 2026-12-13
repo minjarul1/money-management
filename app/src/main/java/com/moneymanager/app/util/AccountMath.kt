@@ -1,5 +1,7 @@
 package com.moneymanager.app.util
 
+import com.moneymanager.app.sms.Banks
+
 /**
  * Account rules, pure Kotlin so they are unit-tested (AccountMathTest).
  *
@@ -37,7 +39,10 @@ object AccountMath {
      * Returns null when no account has this source (a new one is then created).
      */
     fun match(source: String, body: String, accounts: List<Matchable>): Long? {
-        val same = accounts.filter { it.source.equals(source, ignoreCase = true) }
+        val bank = Banks.find(source)
+        val same = accounts.filter {
+            it.source.equals(source, ignoreCase = true) || (bank != null && !bank.wallet && Banks.find(it.source) == bank)
+        }
         if (same.isEmpty()) return null
         val byNumber = same.firstOrNull { a -> lastDigits(a.number)?.let { it in body } == true }
         return (byNumber ?: same.firstOrNull { lastDigits(it.number) == null } ?: same.first()).id

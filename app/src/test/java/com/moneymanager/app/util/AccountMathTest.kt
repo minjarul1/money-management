@@ -50,4 +50,9 @@ class AccountMathTest {
         assertEquals("bkash", AccountMath.kindOf("bKash"))
         assertEquals("bank", AccountMath.kindOf("BRAC BANK"))
     }
+
+    @Test fun sameBankWithDifferentSenderName() {
+        val accounts = listOf(Matchable(7, "IBBL", "2050001234"))
+        assertEquals(7L, AccountMath.match("IslamiBank", "A/C ***1234 credited BDT 900", accounts))
+    }
 }

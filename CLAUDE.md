@@ -43,7 +43,9 @@ Open source under the MIT license (`LICENSE`); hosting guide in `docs/HOSTING.md
 - `allowBackup=false` plus `data_extraction_rules.xml` excluding everything (no cloud backup or device transfer);
   the only way data leaves the phone is the backup file the person saves themselves. Never log SMS bodies, balances or phone numbers to Logcat.
 - The repository is **public**. **Never commit real SMS, real phone numbers, account numbers or names.** Test samples must be anonymised (use 017XXXXXXXX-style fake numbers like 01711000000).
-- Only trust money SMS from known senders (alphanumeric IDs such as `bKash`, `NAGAD`, bank names, or Rocket's `16216`). Messages from ordinary phone numbers are never treated as transactions (anti-spoofing).
+- Only trust money SMS from known senders (alphanumeric IDs such as `bKash`, `NAGAD`, bank names, or Rocket's `16216`). Messages from ordinary phone numbers are never treated as transactions (anti-spoofing),
+  unless the person explicitly tracks that number on *Find bank SMS* (`trusted_senders`, after a warning).
+  The built-in bank list is `sms/Banks.kt`.
 
 ## SMS parsing rules
 - `sms/SmsParser.kt` is pure Kotlin (no Android imports) so it is unit-testable.

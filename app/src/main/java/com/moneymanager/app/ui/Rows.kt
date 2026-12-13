@@ -24,7 +24,8 @@ sealed class Row(val type: Int) {
     class TxnRow(val txn: Txn, val loanName: String?) : Row(1)
     class LoanRow(val loan: Loan) : Row(2)
     class UnknownRow(val sms: UnknownSms) : Row(3)
-    class Notice(val text: String, val gaps: List<BalanceGap>) : Row(4)
+    /** A tappable notice. [info] = a helpful hint (violet) rather than a warning. */
+    class Notice(val text: String, val gaps: List<BalanceGap>, val info: Boolean = false) : Row(4)
     class Spending(val data: List<Pair<String, Double>>) : Row(5)
     class Wallets(val wallets: List<Wallet>, val selected: Long?, val total: Double) : Row(6)
 }
@@ -86,7 +87,15 @@ class RowAdapter(private val ctx: Context) : BaseAdapter() {
             is Row.TxnRow -> bindTxn(v, row)
             is Row.LoanRow -> bindLoan(v, row.loan)
             is Row.UnknownRow -> bindUnknown(v, row.sms)
-            is Row.Notice -> v.findViewById<TextView>(R.id.noticeText).text = row.text
+            is Row.Notice -> {
+                v.findViewById<TextView>(R.id.noticeText).text = row.text
+                v.findViewById<View>(R.id.noticeBox).backgroundTintList =
+                    android.content.res.ColorStateList.valueOf(ctx.getColor(if (row.info) R.color.primary_tint else R.color.marigold_tint))
+                v.findViewById<android.widget.ImageView>(R.id.noticeIcon).apply {
+                    setImageResource(if (row.info) R.drawable.ic_inbox else R.drawable.ic_warning)
+                    imageTintList = android.content.res.ColorStateList.valueOf(ctx.getColor(if (row.info) R.color.primary else R.color.marigold))
+                }
+            }
             is Row.Spending -> bindSpending(v.findViewById(R.id.spendRows) as LinearLayout, row.data, animateBars)
             is Row.Wallets -> bindWallets(v, row)
         }

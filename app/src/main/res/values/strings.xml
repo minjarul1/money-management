@@ -403,4 +403,48 @@
     <string name="wallets_title">Accounts</string>
     <string name="wallets_hint">Tap a folder to filter, a name for details</string>
     <string name="wallets_showing">Showing %1$s only</string>
+
+    <!-- Find bank SMS (senders the app does not read yet) -->
+    <string name="next">Next</string>
+    <string name="snd_title">Find bank SMS</string>
+    <string name="snd_intro">The app reads SMS only from senders it knows (bKash, Nagad, Rocket and %1$s). Below are money messages from other senders on this phone, so you can check them. Track a sender to read its SMS from now on, past ones included.</string>
+    <string name="snd_add">Add a sender</string>
+    <string name="snd_bank_list">Bank list</string>
+    <string name="snd_bank_list_title">Banks and wallets the app knows (%1$d)</string>
+    <string name="snd_found">Not read yet</string>
+    <string name="snd_scanning">Looking through your SMS…</string>
+    <string name="snd_found_none">No other money messages found in the last 6 months.</string>
+    <string name="snd_found_some">These mention an amount but come from senders the app ignores.</string>
+    <string name="snd_need_sms">Allow SMS access to look for bank messages.</string>
+    <plurals name="snd_count">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
+    </plurals>
+    <string name="snd_track">Track</string>
+    <string name="snd_add_one">Add this one</string>
+    <string name="snd_tracked">Senders you track</string>
+    <string name="snd_tracked_none">None yet. Track a sender above or add one by hand.</string>
+    <string name="snd_sender_is">SMS sender: %1$s</string>
+    <string name="snd_stop">Stop tracking</string>
+    <string name="snd_stop_confirm">Stop reading SMS from %1$s? Transactions already saved stay.</string>
+    <string name="snd_importing">Reading past messages…</string>
+    <plurals name="snd_imported">
+        <item quantity="one">%1$d transaction added from %2$s</item>
+        <item quantity="other">%1$d transactions added from %2$s</item>
+    </plurals>
+    <string name="snd_add_help">Type the sender exactly as it shows in your messages app, for example IBBL, CellFin or 16259.</string>
+    <string name="snd_add_hint">Sender name or number</string>
+    <string name="snd_which_bank">Which bank sends as %1$s?</string>
+    <string name="snd_other_name">Type a name…</string>
+    <string name="snd_name_title">Name for this sender</string>
+    <string name="snd_mobile_warning">This is an ordinary phone number. Anyone can send an SMS that looks like a bank message from a number, so only track it if you are sure it is your bank.</string>
+    <string name="snd_mobile_confirm">%1$s is an ordinary phone number, and anyone can send fake bank messages from one. Track it only if your bank really sends from this number.</string>
+    <string name="snd_review_notice">A bank\'s SMS not showing up? Find bank SMS and choose senders to track.</string>
+    <string name="snd_settings_section">Bank SMS</string>
+    <string name="snd_settings_help">See money messages the app is not reading yet, track another bank or sender, and browse the bank list.</string>
+    <string name="acc_pick_bank">Choose bank from the list</string>
+    <plurals name="snd_bank_count">
+        <item quantity="one">%1$d bank</item>
+        <item quantity="other">%1$d other banks and wallets</item>
+    </plurals>
 </resources>

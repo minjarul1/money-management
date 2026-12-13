@@ -13,7 +13,7 @@ import org.json.JSONObject
  */
 object Backup {
     private const val FORMAT = 1
-    private val TABLES = listOf("accounts", "txns", "loans", "repayments", "reminder_log", "unknown_sms", "category_rules")
+    private val TABLES = listOf("accounts", "txns", "loans", "repayments", "reminder_log", "unknown_sms", "category_rules", "trusted_senders")
 
     data class Result(val txns: Int, val loans: Int)
 
@@ -102,6 +102,9 @@ object Backup {
             }
             root.optJSONArray("unknown_sms")?.forEachObject { o ->
                 db.insertWithOnConflict("unknown_sms", null, values(o, skip = setOf("id"), cols.getValue("unknown_sms")), SQLiteDatabase.CONFLICT_IGNORE)
+            }
+            root.optJSONArray("trusted_senders")?.forEachObject { o ->
+                db.insertWithOnConflict("trusted_senders", null, values(o, skip = emptySet(), cols.getValue("trusted_senders")), SQLiteDatabase.CONFLICT_IGNORE)
             }
             root.optJSONArray("category_rules")?.forEachObject { o ->
                 db.insertWithOnConflict("category_rules", null, values(o, skip = emptySet(), cols.getValue("category_rules")), SQLiteDatabase.CONFLICT_IGNORE)

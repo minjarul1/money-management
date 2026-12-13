@@ -19,6 +19,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
+        <Button
+            android:id="@+id/accPickBank"
+            style="@style/Btn.Ghost"
+            android:layout_width="match_parent"
+            android:layout_marginTop="8dp"
+            android:minHeight="42dp"
+            android:text="@string/acc_pick_bank"
+            android:visibility="gone" />
+
         <TextView style="@style/FieldLabel" android:text="@string/acc_name" />
         <EditText
             android:id="@+id/accName"

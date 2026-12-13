@@ -8,6 +8,7 @@ object InboxImporter {
     fun import(ctx: Context, days: Int = 180): Int {
         val since = System.currentTimeMillis() - days * 86_400_000L
         var added = 0
+        val trusted = com.moneymanager.app.data.Db.get(ctx).trusted()
         try {
             ctx.contentResolver.query(
                 Telephony.Sms.Inbox.CONTENT_URI,
@@ -22,7 +23,7 @@ object InboxImporter {
                 while (c.moveToNext()) {
                     val sender = c.getString(a) ?: continue
                     val body = c.getString(b) ?: continue
-                    if (SmsIngest.ingest(ctx, sender, body, c.getLong(d), notify = false)) added++
+                    if (SmsIngest.ingest(ctx, sender, body, c.getLong(d), notify = false, trusted = trusted)) added++
                 }
             }
         } catch (e: SecurityException) {

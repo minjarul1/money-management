@@ -1,6 +1,20 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-14 (v0.9.0, installed on the phone, opens fine, DB v5 migration OK):** **other banks' SMS**.
+  The user's Islami Bank credit SMS were ignored because IBBL sends from an ordinary mobile number
+  (anti-spoofing). Added `sms/Banks.kt` (60+ Bangladeshi banks/wallets with sender IDs, bank name found
+  in message text, phone-company senders), `trusted_senders` table (DB v5, in backups), and
+  `ui/SendersActivity` "Find bank SMS" (from Review tab hint + empty state, and Settings › Bank SMS):
+  scans the inbox for money messages from unread senders (bank-like first, telco offers last), shows the
+  latest message to check, Track (pick bank from the list or type a name; warning for phone numbers;
+  then re-imports past SMS) or "Add this one" as a single transaction; stop tracking; bank list.
+  Tracked senders are saved under the chosen name, so a bank with several numbers stays one account.
+  Parser: amounts written before the currency ("5,000 BDT"), "Taka", "Bal", remittance/fund transfer,
+  bare credit/debit, promotions ignored unless they have a balance/TrxID. Account form: choose bank from
+  the list. 19 parser tests + 7 account tests.
+  **Next:** the user tracks the Islami Bank number on the phone and checks the credits arrive in an
+  "Islami Bank Bangladesh" account; collect real (anonymised) CellFin wording if it is not read.
 - **2026-12-14 (v0.8.0, installed on the phone and opened, no crash):** **accounts** (DB v4).
   `accounts` table + `txns.account_id`; migration turns every SMS source into an account. New SMS are
   matched to an account by sender, and by the last 4 digits of the number when one bank has several

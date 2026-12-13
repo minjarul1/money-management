@@ -8,12 +8,13 @@ import com.moneymanager.app.ui.Notifier
 object SmsIngest {
 
     /** Returns true if a new transaction was saved. */
-    fun ingest(ctx: Context, sender: String, body: String, ts: Long, notify: Boolean): Boolean {
+    fun ingest(ctx: Context, sender: String, body: String, ts: Long, notify: Boolean, trusted: Map<String, String>? = null): Boolean {
         val db = Db.get(ctx)
-        val parsed = SmsParser.parse(sender, body)
+        val mine = trusted ?: db.trusted()
+        val parsed = SmsParser.parse(sender, body, mine)
         if (parsed == null) {
             // A trusted money sender, but we could not read it: keep it for the Review tab.
-            if (SmsParser.sourceOf(sender, body) != null && SmsParser.hasAmount(body) && !SmsParser.isNoise(body)) {
+            if (SmsParser.sourceOf(sender, body, mine) != null && SmsParser.hasAmount(body) && !SmsParser.isNoise(body)) {
                 db.insertUnknown(sender, body, ts)
             }
             return false

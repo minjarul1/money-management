@@ -94,4 +94,71 @@ class SmsParserTest {
         assertEquals("01711000000", SmsParser.firstPhone(body))
         assertEquals(null, SmsParser.firstPhone("no number here"))
     }
+
+    // ---- More banks (anonymised, based on common Bangladeshi formats; check against real messages) ----
+
+    @Test fun islamiBankCredit() {
+        val t = parse("IBBL", "Dear Customer, Your A/C No. 2050****1234 has been credited by BDT 5,000.00 on 13-12-2026 10:15. Avl Bal: BDT 12,345.67. Islami Bank")!!
+        assertEquals(TxnType.CREDIT, t.type)
+        assertEquals(5000.0, t.amount, 0.001)
+        assertEquals(12345.67, t.balance!!, 0.001)
+    }
+
+    @Test fun cellFinReceived() {
+        val t = parse("CellFin", "You have received Tk 1,200.00 from 01711000000 in your CellFin account. Balance Tk 3,450.50. TrxID CF12AB34CD")!!
+        assertEquals("CellFin", t.source)
+        assertEquals(TxnType.RECEIVED, t.type)
+        assertEquals("01711000000", t.counterparty)
+        assertEquals(3450.5, t.balance!!, 0.001)
+    }
+
+    @Test fun amountWrittenBeforeCurrency() {
+        val t = parse("SonaliBank", "5,000.00 BDT deposited to A/C ***5678 on 12/12/2026. Current Balance 9,000.00 BDT")!!
+        assertEquals(TxnType.CREDIT, t.type)
+        assertEquals(5000.0, t.amount, 0.001)
+    }
+
+    @Test fun shortBalanceWord() {
+        val t = parse("DBBL", "A/C ***1111 debited BDT 700.00 for POS purchase. Bal BDT 2,300.00")!!
+        assertEquals(TxnType.DEBIT, t.type)
+        assertEquals(2300.0, t.balance!!, 0.001)
+    }
+
+    @Test fun numberSenderOnlyWhenTracked() {
+        val body = "Tk 500.00 credited to your A/C ***1111. Bal Tk 1,500.00"
+        assertNull(SmsParser.parse("16259", body))
+        val t = SmsParser.parse("16259", body, trusted = mapOf("16259" to "Islami Bank"))!!
+        assertEquals("Islami Bank", t.source)
+        assertEquals(TxnType.CREDIT, t.type)
+    }
+
+    @Test fun promotionsIgnoredButReceiptWithAdKept() {
+        assertNull(parse("IBBL", "Get 10% cashback up to Tk 500 on CellFin payments. Offer valid till 31 Dec"))
+        val t = parse("bKash", "You have received Tk 500.00 from 01711000000. Fee Tk 0.00. Balance Tk 1,500.00. TrxID ABC123XYZ9 at 12/12/2026 10:00. Get exciting offers on the bKash app")
+        assertEquals(500.0, t!!.amount, 0.001)
+    }
+
+    @Test fun bankList() {
+        assertEquals("Islami Bank Bangladesh", Banks.find("IBBL")!!.name)
+        assertEquals("First Security Islami Bank", Banks.find("FSIBL")!!.name)
+        assertEquals("BRAC Bank", Banks.find("BRAC BANK")!!.name)
+        assertEquals("CellFin", Banks.find("CellFin")!!.name)
+        assertNull(Banks.find("WEBLINK"))   // "EBL" inside another word is not Eastern Bank
+        assertEquals(true, Banks.isMobileNumber("+8801711000000"))
+        assertEquals(false, Banks.isMobileNumber("16259"))
+    }
+
+    @Test fun bankThatSendsFromPhoneNumber() {
+        // Some banks send from ordinary numbers: ignored unless the person tracks that number.
+        val body = "Dear Customer ATM Tk 200 has been credited to A/C123**00011111 Balance Tk.201.87 Islami Bank Help:01711000000"
+        assertNull(SmsParser.parse("+8801711000000", body))
+        val trusted = mapOf(Banks.key("01711000000") to "Islami Bank Bangladesh")
+        val t = SmsParser.parse("+8801711000000", body, trusted)!!
+        assertEquals("Islami Bank Bangladesh", t.source)
+        assertEquals(TxnType.CREDIT, t.type)
+        assertEquals(200.0, t.amount, 0.001)
+        assertEquals(201.87, t.balance!!, 0.001)
+        assertEquals("Islami Bank Bangladesh", Banks.findInText(body)!!.name)
+        assertEquals(true, Banks.isTelco("Teletalk"))
+    }
 }

@@ -296,7 +296,10 @@ class MainActivity : BaseActivity() {
             if (items.isEmpty()) getString(R.string.h_review_none) else getString(R.string.h_review_some),
             null,
         ) { n -> Math.round(n).toString() }
-        setRows(items.map { Row.UnknownRow(it) }, R.string.empty_review_title, R.string.empty_review_text, null, null)
+        // The hint row only when there are messages; the empty screen has its own "Find bank SMS" button.
+        val rows = if (items.isEmpty()) emptyList()
+            else listOf<Row>(Row.Notice(getString(R.string.snd_review_notice), emptyList(), info = true)) + items.map { Row.UnknownRow(it) }
+        setRows(rows, R.string.empty_review_title, R.string.empty_review_text, R.string.snd_title) { SendersActivity.open(this) }
     }
 
     // ---------- send tab ----------
@@ -359,7 +362,7 @@ class MainActivity : BaseActivity() {
             is Row.TxnRow -> Forms.txnDetail(this, row.txn, row.loanName) { refresh() }
             is Row.LoanRow -> openLoan(row.loan.id)
             is Row.UnknownRow -> reviewActions(row)
-            is Row.Notice -> showGaps(row.gaps)
+            is Row.Notice -> if (row.info) SendersActivity.open(this) else showGaps(row.gaps)
             else -> Unit
         }
     }

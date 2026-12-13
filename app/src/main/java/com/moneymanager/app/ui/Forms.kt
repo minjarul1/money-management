@@ -287,7 +287,7 @@ object Forms {
             } else {
                 db.insertManualTxn(src, type, amt, cp, nt, cat, ts, sender = fromSms?.sender, body = fromSms?.body, accountId = account.id) >= 0
             }
-            if (fromSms != null) db.deleteUnknown(fromSms.unknownId)
+            if (fromSms != null && fromSms.unknownId > 0) db.deleteUnknown(fromSms.unknownId)
             dialog.dismiss()
             a.toast(a.getString(if (ok) R.string.txn_saved else R.string.txn_duplicate))
             onSaved()

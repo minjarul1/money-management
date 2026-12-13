@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.moneymanager.app.sms.Banks
 import com.moneymanager.app.sms.ParsedTxn
 import com.moneymanager.app.sms.TxnType
 import com.moneymanager.app.util.AccountMath
@@ -95,6 +96,9 @@ data class Account(
 
 /** An account with its figures: balance now, and money in/out this month. */
 data class AccountSummary(val account: Account, val balance: Double, val monthIn: Double, val monthOut: Double, val count: Int)
+
+/** An SMS sender the person chose to track (a bank not in the built-in list, or a number). */
+data class TrustedSender(val key: String, val sender: String, val name: String)
 
 data class Repayment(val id: Long, val loanId: Long, val amount: Double, val ts: Long, val fromSms: Boolean)
 
@@ -199,6 +203,13 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
                 db.execSQL("UPDATE txns SET account_id = ? WHERE source = ?", arrayOf<Any>(id, src))
             }
         }
+        if (oldVersion < 5) {
+            // Senders the person tracks by hand (key = sender upper-cased, letters and digits only).
+            db.execSQL(
+                """CREATE TABLE trusted_senders(
+                    sender_key TEXT PRIMARY KEY, sender TEXT NOT NULL, name TEXT NOT NULL, created_ts INTEGER NOT NULL)"""
+            )
+        }
     }
 
     // ---------- transactions ----------
@@ -229,8 +240,34 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
     fun accountFor(source: String, body: String): Long {
         val all = listAccounts(includeHidden = true)
         AccountMath.match(source, body, all.map { AccountMath.Matchable(it.id, it.source, it.number) })?.let { return it }
-        return addAccount(AccountMath.displayName(source), AccountMath.kindOf(source), "", source, 0.0, 0L, "")
+        // A tracked sender's source is already the name the person gave it.
+        val name = Banks.find(source)?.name ?: AccountMath.displayName(source)
+        return addAccount(name, AccountMath.kindOf(source), "", source, 0.0, 0L, "")
     }
+
+    // ---------- senders tracked by hand ----------
+
+    /** Tracked senders: comparison key → the name their transactions are saved under. */
+    fun trusted(): Map<String, String> =
+        readableDatabase.rawQuery("SELECT sender_key, name FROM trusted_senders", null).use { c ->
+            buildMap { while (c.moveToNext()) put(c.getString(0), c.getString(1)) }
+        }
+
+    fun listTrusted(): List<TrustedSender> =
+        readableDatabase.rawQuery("SELECT sender_key, sender, name FROM trusted_senders ORDER BY name", null).use { c ->
+            buildList { while (c.moveToNext()) add(TrustedSender(c.getString(0), c.getString(1), c.getString(2))) }
+        }
+
+    fun addTrusted(sender: String, name: String) {
+        writableDatabase.insertWithOnConflict("trusted_senders", null, ContentValues().apply {
+            put("sender_key", Banks.key(sender)); put("sender", sender.trim()); put("name", name.trim()); put("created_ts", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun removeTrusted(key: String) {
+        writableDatabase.delete("trusted_senders", "sender_key = ?", arrayOf(key))
+    }
+
 
     /**
      * A transaction typed in by hand, or one made from a Review SMS ([sender] + [body] given:
@@ -631,7 +668,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
     private fun Cursor.optDbl(n: String): Double? = col(n).let { if (isNull(it)) null else getDouble(it) }
 
     companion object {
-        private const val VERSION = 4
+        private const val VERSION = 5
         const val MANUAL_SENDER = "manual"
 
         const val STATUS_SENDING = "sending"

@@ -386,4 +386,48 @@
     <string name="wallets_title">অ্যাকাউন্ট</string>
     <string name="wallets_hint">ফোল্ডারে চাপলে ফিল্টার, নামে চাপলে বিস্তারিত</string>
     <string name="wallets_showing">শুধু %1$s দেখাচ্ছে</string>
+
+    <!-- ব্যাংকের SMS খুঁজুন -->
+    <string name="next">পরের ধাপ</string>
+    <string name="snd_title">ব্যাংকের SMS খুঁজুন</string>
+    <string name="snd_intro">অ্যাপটি শুধু চেনা প্রেরকের SMS পড়ে (বিকাশ, নগদ, রকেট এবং %1$s)। নিচে এই ফোনে অন্য প্রেরকের টাকার মেসেজগুলো দেখানো হলো, যাতে আপনি মিলিয়ে দেখতে পারেন। কোনো প্রেরককে ট্র্যাক করলে এখন থেকে, আগের মেসেজসহ, তার SMS পড়া হবে।</string>
+    <string name="snd_add">প্রেরক যোগ করুন</string>
+    <string name="snd_bank_list">ব্যাংকের তালিকা</string>
+    <string name="snd_bank_list_title">অ্যাপের চেনা ব্যাংক ও ওয়ালেট (%1$d)</string>
+    <string name="snd_found">এখনো পড়া হয়নি</string>
+    <string name="snd_scanning">আপনার SMS দেখা হচ্ছে…</string>
+    <string name="snd_found_none">গত ৬ মাসে অন্য কোনো টাকার মেসেজ পাওয়া যায়নি।</string>
+    <string name="snd_found_some">এগুলোতে টাকার অঙ্ক আছে, কিন্তু প্রেরক অ্যাপের চেনা নয়।</string>
+    <string name="snd_need_sms">ব্যাংকের মেসেজ খুঁজতে SMS পড়ার অনুমতি দিন।</string>
+    <plurals name="snd_count">
+        <item quantity="one">%1$dটি মেসেজ</item>
+        <item quantity="other">%1$dটি মেসেজ</item>
+    </plurals>
+    <string name="snd_track">ট্র্যাক করুন</string>
+    <string name="snd_add_one">শুধু এটি যোগ করুন</string>
+    <string name="snd_tracked">আপনি যাদের ট্র্যাক করছেন</string>
+    <string name="snd_tracked_none">এখনো কেউ নেই। উপর থেকে ট্র্যাক করুন বা হাতে যোগ করুন।</string>
+    <string name="snd_sender_is">SMS প্রেরক: %1$s</string>
+    <string name="snd_stop">ট্র্যাক বন্ধ করুন</string>
+    <string name="snd_stop_confirm">%1$s থেকে SMS পড়া বন্ধ করবেন? আগে সেভ হওয়া লেনদেন থেকে যাবে।</string>
+    <string name="snd_importing">আগের মেসেজ পড়া হচ্ছে…</string>
+    <plurals name="snd_imported">
+        <item quantity="one">%2$s থেকে %1$dটি লেনদেন যোগ হলো</item>
+        <item quantity="other">%2$s থেকে %1$dটি লেনদেন যোগ হলো</item>
+    </plurals>
+    <string name="snd_add_help">মেসেজ অ্যাপে প্রেরকের নাম যেভাবে দেখায় হুবহু সেভাবে লিখুন, যেমন IBBL, CellFin বা 16259।</string>
+    <string name="snd_add_hint">প্রেরকের নাম বা নম্বর</string>
+    <string name="snd_which_bank">%1$s নামে কোন ব্যাংক পাঠায়?</string>
+    <string name="snd_other_name">নিজে নাম লিখুন…</string>
+    <string name="snd_name_title">এই প্রেরকের নাম</string>
+    <string name="snd_mobile_warning">এটি একটি সাধারণ ফোন নম্বর। যে কেউ নম্বর থেকে ব্যাংকের মতো দেখতে SMS পাঠাতে পারে, তাই নিশ্চিত হলে তবেই ট্র্যাক করুন।</string>
+    <string name="snd_mobile_confirm">%1$s একটি সাধারণ ফোন নম্বর, আর যে কেউ এমন নম্বর থেকে ভুয়া ব্যাংক মেসেজ পাঠাতে পারে। আপনার ব্যাংক সত্যিই এই নম্বর থেকে পাঠালে তবেই ট্র্যাক করুন।</string>
+    <string name="snd_review_notice">কোনো ব্যাংকের SMS দেখাচ্ছে না? ব্যাংকের SMS খুঁজে ট্র্যাক করুন।</string>
+    <string name="snd_settings_section">ব্যাংকের SMS</string>
+    <string name="snd_settings_help">অ্যাপ এখনো যে টাকার মেসেজ পড়ছে না সেগুলো দেখুন, অন্য ব্যাংক বা প্রেরক ট্র্যাক করুন, আর ব্যাংকের তালিকা দেখুন।</string>
+    <string name="acc_pick_bank">তালিকা থেকে ব্যাংক বেছে নিন</string>
+    <plurals name="snd_bank_count">
+        <item quantity="one">%1$dটি ব্যাংক</item>
+        <item quantity="other">আরও %1$dটি ব্যাংক ও ওয়ালেট</item>
+    </plurals>
 </resources>

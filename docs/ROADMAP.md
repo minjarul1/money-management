@@ -1,6 +1,21 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-13 (v0.6.0, built, not installed: phone unplugged):** two versions + self-hosted server.
+  **Decision (user, 2026-12-13):** add an *online* version with login and sync; the *offline* version
+  stays exactly as before with no INTERNET permission. Server must be easy to self-host by anyone.
+  - Gradle flavors `offline` / `online` (`.online` id, own name "Money Manager Online", installs beside the other).
+  - Opening animation for both (`ui/IntroActivity`, launcher): folder opens, papers spring out, tap to skip.
+  - Online: `flavor/LoginActivity` (email code first; phone tab only when the server can send SMS; server
+    address dialog), `Account`, `Api` (HttpURLConnection), `Sync` (merge via `Backup.exportJson/importJson`,
+    409 retry), auto-sync on app open every 10 min, Settings ▸ Account and sync (sync now, web dashboard,
+    sign out, delete account), http warning outside home networks.
+  - `server/`: zero-dependency Node server (SQLite, SMTP for email codes, any HTTP SMS gateway, rate limits,
+    hashed codes/tokens), web dashboard (`public/`: intro animation, code login, wallet folders, transactions,
+    loans; data inserted as text only), Docker/compose, `start-windows.bat`, README. 6 server tests green.
+  - Known limit: sync merges *new* items; edits to an existing loan on a second phone don't overwrite the other.
+  **Next:** install both APKs, run the server on the PC, sign in from the online app, sync, open the dashboard.
+  Set up Gmail SMTP (app password) for real email codes; then a tunnel/VPS for use outside home.
 - **2026-12-13 (v0.5.0, built — not yet installed, phone was unplugged):** whole app moved to the "folder"
   theme from the user's InteractiveFolder React component (violet #5227FF, light desk, white papers,
   modern sans type, light + dark). `ui/FolderView.kt` = native port (Canvas + spring solver with the
@@ -72,7 +87,8 @@
 - [x] Edit hand-entered transactions, transaction time
 - [ ] Partial-day dedupe for bank SMS without TrxID
 
-## Phase 3 — Email & web (needs a decision to add INTERNET permission)
+## Phase 3 — Email & web (INTERNET allowed in the *online* version only, decided 2026-12-13)
 - [ ] Automatic email reminders (Gmail API or SMTP)
-- [ ] Backend + web dashboard + sync
+- [x] Self-hosted backend + web dashboard + sync (online version, v0.6.0)
+- [ ] Sync edits/deletions (per-row change times) instead of add-only merge
 - [ ] bKash payment link in reminders (needs bKash merchant account)

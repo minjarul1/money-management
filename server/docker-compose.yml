@@ -1,0 +1,8 @@
+# docker compose up -d     then open http://SERVER-IP:8080
+services:
+  money-manager:
+    build: .
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    env_file: [{ path: .env, required: false }]
+    volumes: ["./data:/data"]

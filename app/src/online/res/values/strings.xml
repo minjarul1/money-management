@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Online version only -->
+<resources>
+    <string name="app_name" translatable="false">Money Manager Online</string>
+    <string name="login_lead">Sign in to back up your money and loans and see them on the web. We send you a one-time code; there is no password.</string>
+    <string name="login_folder_label">Online</string>
+    <string name="login_email">Email</string>
+    <string name="login_phone">Phone number</string>
+    <string name="login_email_hint" translatable="false">you@example.com</string>
+    <string name="login_phone_hint" translatable="false">01711000000</string>
+    <string name="login_send">Send code</string>
+    <string name="login_sending">Sending the code…</string>
+    <string name="login_code_sent">Code sent to %1$s</string>
+    <string name="login_code_minutes">Type the 6-digit code. It works for %1$d minutes.</string>
+    <string name="login_code_hint" translatable="false">000000</string>
+    <string name="login_verify">Sign in</string>
+    <string name="login_resend">Resend code</string>
+    <string name="login_resend_in">Resend in %1$ds</string>
+    <string name="login_change">Change</string>
+    <string name="login_checking">Checking…</string>
+    <string name="login_signed_in">Signed in</string>
+    <string name="login_server">Server: %1$s (tap to change)</string>
+    <string name="login_server_none">Set the server address (tap here)</string>
+    <string name="login_server_title">Server address</string>
+    <string name="login_server_help">Where your Money Manager server runs, for example http://192.168.0.10:8080 at home on Wi-Fi, or https://money.example.com.</string>
+    <string name="login_server_ok">Connected to %1$s</string>
+    <string name="err_network">Could not reach the server. Check the address and your internet connection.</string>
+    <string name="err_not_server">That address is not a Money Manager server.</string>
+    <string name="err_bad_email">That email address does not look right.</string>
+    <string name="err_bad_phone">Type the number like 01711000000.</string>
+    <string name="err_phone_disabled">This server cannot send codes by SMS. Use email.</string>
+    <string name="err_too_many">Too many tries. Please wait a while and try again.</string>
+    <string name="err_signup_closed">This server is not taking new accounts.</string>
+    <string name="err_send_failed">The code could not be sent. Check the address, or ask whoever runs the server.</string>
+    <string name="err_code_expired">That code has expired. Send a new one.</string>
+    <string name="err_wrong_code">That code is not right.</string>
+    <string name="err_wrong_code_left">That code is not right. Tries left: %1$d</string>
+    <string name="err_server">The server said: %1$s</string>
+    <string name="account_section">Account and sync</string>
+    <string name="account_signed_in">Signed in as %1$s</string>
+    <string name="account_server">Server: %1$s</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_running">Syncing…</string>
+    <string name="sync_done">Synced. New from the server: %1$d transactions, %2$d loans</string>
+    <string name="sync_last">Last synced %1$s</string>
+    <string name="sync_never">Not synced yet</string>
+    <string name="sync_failed">Last sync failed (%1$s). It will try again.</string>
+    <string name="sync_signed_out">You were signed out. Please sign in again.</string>
+    <string name="open_dashboard">Open the web dashboard</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_confirm">Sign out? Your money data stays on this phone.</string>
+    <string name="delete_account">Delete online account</string>
+    <string name="delete_account_confirm">Delete your account and the synced copy on the server? The data on this phone is kept.</string>
+    <string name="account_deleted">Online account deleted</string>
+    <string name="insecure_note">This address is not encrypted (http). Use http only on your own Wi-Fi; on the internet use https.</string>
+</resources>

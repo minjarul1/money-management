@@ -1,0 +1,50 @@
+package com.moneymanager.app.flavor
+
+import android.content.Context
+import com.moneymanager.app.R
+
+/** The signed-in account and sync state (private app storage; never logged). */
+object Account {
+    private fun sp(ctx: Context) = ctx.getSharedPreferences("account", Context.MODE_PRIVATE)
+
+    fun server(ctx: Context): String =
+        sp(ctx).getString("server", null)?.takeIf { it.isNotBlank() } ?: ctx.getString(R.string.default_server)
+
+    fun setServer(ctx: Context, url: String) = sp(ctx).edit().putString("server", normalize(url)).apply()
+
+    fun token(ctx: Context): String? = sp(ctx).getString("token", null)
+    fun who(ctx: Context): String = sp(ctx).getString("who", "") ?: ""
+    fun signedIn(ctx: Context) = token(ctx) != null
+
+    fun signIn(ctx: Context, token: String, who: String) =
+        sp(ctx).edit().putString("token", token).putString("who", who).putInt("version", 0).putLong("last_sync", 0).apply()
+
+    /** Forget the account on this phone. The money data on the phone is kept. */
+    fun signOut(ctx: Context) =
+        sp(ctx).edit().remove("token").remove("who").remove("version").remove("last_sync").remove("error").apply()
+
+    fun lastSync(ctx: Context): Long = sp(ctx).getLong("last_sync", 0)
+    fun lastError(ctx: Context): String? = sp(ctx).getString("error", null)
+
+    fun synced(ctx: Context, version: Int) =
+        sp(ctx).edit().putInt("version", version).putLong("last_sync", System.currentTimeMillis()).remove("error").apply()
+
+    fun syncFailed(ctx: Context, message: String) = sp(ctx).edit().putString("error", message).apply()
+
+    /** "192.168.0.10:8080" → "http://192.168.0.10:8080"; trailing slash removed. */
+    fun normalize(url: String): String {
+        var u = url.trim().trimEnd('/')
+        if (u.isNotEmpty() && !u.startsWith("http://") && !u.startsWith("https://")) u = "http://$u"
+        return u
+    }
+
+    /** True for http:// addresses outside a home network (data would travel unencrypted). */
+    fun insecure(url: String): Boolean {
+        if (!url.startsWith("http://")) return false
+        val host = url.removePrefix("http://").substringBefore('/').substringBefore(':')
+        val private = host == "localhost" || host.endsWith(".local") || host.startsWith("10.") ||
+            host.startsWith("192.168.") || host.startsWith("127.") ||
+            Regex("""^172\.(1[6-9]|2\d|3[01])\.""").containsMatchIn(host)
+        return !private
+    }
+}

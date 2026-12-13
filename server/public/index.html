@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F9F9F9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E0E11" media="(prefers-color-scheme: dark)">
+  <title>Money Manager</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Opening: the folder opens and its papers rise, then the app takes over. -->
+  <div id="intro" class="intro" aria-hidden="true">
+    <div class="folder big open-on-load">
+      <div class="f-tab"></div>
+      <div class="f-back"></div>
+      <div class="paper p0"><b class="in">+৳</b></div>
+      <div class="paper p1"><b class="out">−৳</b></div>
+      <div class="paper p2"><span class="lines"><i></i><i></i><i></i></span></div>
+      <div class="flap left"></div>
+      <div class="flap right"></div>
+    </div>
+    <p class="intro-name">Money Manager</p>
+  </div>
+
+  <!-- Sign in -->
+  <main id="login" class="login" hidden>
+    <div class="login-card">
+      <div class="folder small" id="loginFolder">
+        <div class="f-tab"></div><div class="f-back"></div>
+        <div class="paper p0"></div><div class="paper p1"></div><div class="paper p2"></div>
+        <div class="flap left"></div><div class="flap right"></div>
+      </div>
+      <h1 id="serverName">Money Manager</h1>
+      <p class="muted" id="loginLead">Sign in to see the money and loans synced from your phone.</p>
+
+      <div class="seg" id="methodSeg" role="tablist" hidden>
+        <button type="button" role="tab" data-method="email" aria-selected="true">Email</button>
+        <button type="button" role="tab" data-method="phone" aria-selected="false">Phone</button>
+      </div>
+
+      <form id="startForm" autocomplete="on">
+        <label for="who" id="whoLabel">Email</label>
+        <input id="who" name="email" type="email" inputmode="email" autocomplete="email" required placeholder="you@example.com">
+        <button class="btn primary" type="submit" id="startBtn">Send code</button>
+      </form>
+
+      <form id="codeForm" hidden autocomplete="one-time-code">
+        <label for="code" id="codeLabel">Code</label>
+        <input id="code" name="code" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" required placeholder="6 digits">
+        <button class="btn primary" type="submit">Sign in</button>
+        <div class="row-actions">
+          <button class="btn ghost" type="button" id="changeWho">Change</button>
+          <button class="btn ghost" type="button" id="resend" disabled>Resend</button>
+        </div>
+      </form>
+      <p class="msg" id="loginMsg" role="status" aria-live="polite"></p>
+    </div>
+  </main>
+
+  <!-- Dashboard -->
+  <div id="app" class="app" hidden>
+    <header class="top">
+      <div class="top-title">
+        <h1>Money Manager</h1>
+        <p class="muted" id="who-line"></p>
+      </div>
+      <button class="btn ghost" id="refresh" type="button">Refresh</button>
+      <button class="btn ghost" id="logout" type="button">Sign out</button>
+    </header>
+
+    <section class="hero">
+      <div class="hero-card">
+        <p class="hero-label" id="heroLabel">This month</p>
+        <p class="hero-amount" id="heroNet">৳0</p>
+        <p class="hero-stats"><span id="heroIn"></span><span id="heroOut"></span></p>
+      </div>
+      <div class="hero-card loans-card">
+        <p class="hero-label">Lent out, not yet back</p>
+        <p class="hero-amount" id="loanOut">৳0</p>
+        <p class="hero-stats"><span id="loanCount"></span><span id="loanLate"></span></p>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><h2>Wallets</h2><p class="muted" id="walletHint">Click a folder to open it</p></div>
+      <div class="wallets" id="wallets"></div>
+    </section>
+
+    <div class="cols">
+      <section class="panel">
+        <div class="sec-head">
+          <h2>Transactions</h2>
+          <input id="search" type="search" placeholder="Search name, amount, note" aria-label="Search transactions">
+        </div>
+        <div id="txns" class="list"></div>
+      </section>
+      <section class="panel">
+        <div class="sec-head"><h2>Loans</h2></div>
+        <div id="loans" class="list"></div>
+      </section>
+    </div>
+
+    <p class="empty" id="noData" hidden>Nothing synced yet. Open the Money Manager Online app on your phone, sign in with the same account and tap Sync now.</p>
+    <footer class="muted" id="footer"></footer>
+  </div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

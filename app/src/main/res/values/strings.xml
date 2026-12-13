@@ -301,4 +301,9 @@
     <string name="wallets_showing">Showing %1$s only. Tap it again to see all.</string>
     <string name="wallet_balance">Balance %1$s</string>
     <string name="wallet_no_balance">No balance in SMS</string>
+    <!-- v0.6 -->
+    <string name="intro_tag">Money, loans and reminders</string>
+    <string name="intro_in">in</string>
+    <string name="intro_out">out</string>
+    <string name="intro_loans">Loans</string>
 </resources>

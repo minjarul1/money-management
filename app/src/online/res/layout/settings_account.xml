@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="32dp"
+    android:orientation="vertical">
+
+    <TextView
+        style="@style/T.Section"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/account_section"
+        android:textSize="18sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/card_bg"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/accWho"
+            style="@style/T.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/accServer"
+            style="@style/T.Meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" />
+
+        <TextView
+            android:id="@+id/accStatus"
+            style="@style/T.Meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <TextView
+            android:id="@+id/accInsecure"
+            style="@style/T.Meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/insecure_note"
+            android:textColor="@color/due_text"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/accSync"
+            style="@style/Btn.Primary"
+            android:layout_width="match_parent"
+            android:layout_marginTop="14dp"
+            android:text="@string/sync_now" />
+
+        <Button
+            android:id="@+id/accWeb"
+            style="@style/Btn.Ghost"
+            android:layout_width="match_parent"
+            android:layout_marginTop="8dp"
+            android:text="@string/open_dashboard" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/accSignOut"
+            style="@style/Btn.Ghost"
+            android:layout_width="wrap_content"
+            android:background="@null"
+            android:text="@string/sign_out" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/accDelete"
+            style="@style/Btn.Danger"
+            android:layout_width="wrap_content"
+            android:background="@null"
+            android:text="@string/delete_account" />
+    </LinearLayout>
+</LinearLayout>

@@ -56,6 +56,14 @@
             android:orientation="vertical"
             android:padding="20dp">
 
+            <!-- Online version: account and sync (empty in the offline version) -->
+            <LinearLayout
+                android:id="@+id/flavorSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
             <TextView style="@style/T.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sec_sim" android:textSize="18sp" />
             <TextView style="@style/FieldLabel" android:text="@string/label_sim" />
             <RadioGroup

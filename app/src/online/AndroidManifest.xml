@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Online version only: talks to the server the person chooses (their own, self-hosted). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Cleartext is allowed so a home server on Wi-Fi (http://192.168.x.x:8080) works;
+         the app warns when an http address is used. Use https for a server on the internet. -->
+    <application android:usesCleartextTraffic="true">
+        <activity
+            android:name=".flavor.LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

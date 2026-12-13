@@ -8,7 +8,12 @@ A lightweight Android app (personal use, sideloaded APK) that:
 1. Reads SMS from the SIM and turns bKash / Nagad / Rocket / bank messages into transactions automatically.
 2. Tracks money lent to people (loans) and repayments.
 3. Sends polite loan reminders by SMS from the SIM (and email via the mail app).
-A web app and sync come later (see roadmap) — do not add them to the Android app early.
+Two versions are built from one codebase (Gradle product flavors, decided 2026-12-13, see roadmap):
+- **offline** (`com.moneymanager.app`): no account, no INTERNET permission. The original app.
+- **online** (`com.moneymanager.app.online`): sign in with an emailed (or optional SMS) one-time code and
+  sync to a **self-hosted** server (`server/`), which also serves the web dashboard.
+Online-only code lives in `app/src/online/` (package `flavor`); `app/src/offline/` holds the no-op twin
+of `flavor/Flavor.kt`. Shared code calls only `Flavor.*` and never imports online classes.
 
 ## Tech rules (keep it lightweight)
 - Kotlin, native Android, **no third-party libraries** and no AndroidX unless there is a clear, written reason in the roadmap.
@@ -27,7 +32,12 @@ A web app and sync come later (see roadmap) — do not add them to the Android a
 - Package: `com.moneymanager.app`. Folders: `data/` (DB, prefs), `sms/` (read, parse, send), `reminder/`, `ui/`, `util/`.
 
 ## Privacy & safety rules
-- All data stays on the phone. The app has **no INTERNET permission**; adding one needs an explicit decision recorded in the roadmap.
+- Offline version: all data stays on the phone; it has **no INTERNET permission** (only `src/online/AndroidManifest.xml` adds it).
+- Online version: talks only to the server address the person chose (no analytics, no third-party
+  services). Sync = merge (download → import → upload with a version check); nothing is deleted by sync.
+  Tokens and codes are stored hashed on the server; never log tokens or synced money data.
+- Server (`server/`): Node.js 22.13+, **zero npm dependencies** (built-in `node:sqlite`, `node:http`, raw SMTP).
+  Keep it one file + `public/`; run `npm test` in `server/` after changing it.
 - `allowBackup=false` plus `data_extraction_rules.xml` excluding everything (no cloud backup or device transfer);
   the only way data leaves the phone is the backup file the person saves themselves. Never log SMS bodies, balances or phone numbers to Logcat.
 - **Never commit real SMS, real phone numbers, account numbers or names.** Test samples must be anonymised (use 017XXXXXXXX-style fake numbers like 01711000000).

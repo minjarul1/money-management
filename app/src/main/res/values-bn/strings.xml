@@ -287,4 +287,9 @@
     <string name="wallets_showing">শুধু %1$s দেখাচ্ছে। সব দেখতে আবার চাপুন।</string>
     <string name="wallet_balance">ব্যালেন্স %1$s</string>
     <string name="wallet_no_balance">এসএমএস-এ ব্যালেন্স নেই</string>
+    <!-- v0.6 -->
+    <string name="intro_tag">টাকা, ধার আর রিমাইন্ডার</string>
+    <string name="intro_in">জমা</string>
+    <string name="intro_out">খরচ</string>
+    <string name="intro_loans">ধার</string>
 </resources>

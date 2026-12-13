@@ -18,6 +18,10 @@ object ReminderTime {
         return t
     }
 
+    /** The soonest of several daily times. */
+    fun nextRunAny(now: ZonedDateTime, times: List<Int>): ZonedDateTime =
+        (times.ifEmpty { listOf(DEFAULT) }).map { nextRun(now, it) }.minByOrNull { it.toInstant() }!!
+
     /** "10:00 AM" */
     fun label(minutes: Int): String {
         val h = minutes / 60

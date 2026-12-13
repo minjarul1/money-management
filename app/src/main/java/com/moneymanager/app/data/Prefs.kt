@@ -18,6 +18,15 @@ object Prefs {
 
     fun defaultTemplate(ctx: Context): String = Lang.wrap(ctx).getString(R.string.default_template)
 
+    /** Message for borrowers who are late (firmer, still polite). */
+    fun lateTemplate(ctx: Context): String =
+        sp(ctx).getString("late_template", null)?.takeIf { it.isNotBlank() } ?: defaultLateTemplate(ctx)
+
+    fun defaultLateTemplate(ctx: Context): String = Lang.wrap(ctx).getString(R.string.default_late_template)
+
+    fun saveLateTemplate(ctx: Context, text: String) =
+        sp(ctx).edit().putString("late_template", text.trim().takeIf { it != defaultLateTemplate(ctx) } ?: "").apply()
+
     fun save(ctx: Context, name: String, bkash: String, template: String) {
         sp(ctx).edit()
             .putString("my_name", name.trim())
@@ -50,20 +59,34 @@ object Prefs {
     fun imported(ctx: Context): Boolean = sp(ctx).getBoolean("inbox_imported", false)
     fun setImported(ctx: Context) = sp(ctx).edit().putBoolean("inbox_imported", true).apply()
 
-    fun reminderText(ctx: Context, loan: Loan): String = fillTemplate(
-        template(ctx),
-        name = loan.name,
-        dueAmount = loan.remaining.tk(),
-        total = loan.amount.tk(),
-        dueDate = dayString(loan.dueDay),
-        myBkash = myBkash(ctx).ifBlank { Lang.wrap(ctx).getString(R.string.me) },
-        myName = myName(ctx),
-    )
+    /**
+     * The reminder text for [loan] right now: the person's own message if set, otherwise the
+     * normal message before/on the due day and the late message after it.
+     */
+    fun reminderText(ctx: Context, loan: Loan): String {
+        val late = (com.moneymanager.app.util.today() - loan.dueDay).coerceAtLeast(0)
+        val template = loan.message.ifBlank { if (late > 0) lateTemplate(ctx) else template(ctx) }
+        return fillTemplate(
+            template,
+            name = loan.name,
+            dueAmount = loan.remaining.tk(),
+            total = loan.amount.tk(),
+            dueDate = dueText(loan.dueDay, loan.dueMinutes),
+            myBkash = myBkash(ctx).ifBlank { Lang.wrap(ctx).getString(R.string.me) },
+            myName = myName(ctx),
+            daysLate = late.toString(),
+        )
+    }
+
+    /** "15 Dec 2026" or "15 Dec 2026, 5:00 PM". */
+    fun dueText(dueDay: Long, dueMinutes: Int?): String =
+        dayString(dueDay) + (dueMinutes?.let { ", " + com.moneymanager.app.util.ReminderTime.label(it) } ?: "")
 
     fun fillTemplate(
         template: String, name: String, dueAmount: String, total: String,
-        dueDate: String, myBkash: String, myName: String,
+        dueDate: String, myBkash: String, myName: String, daysLate: String = "0",
     ): String = template
+        .replace("{days_late}", daysLate)
         .replace("{name}", name)
         .replace("{due_amount}", dueAmount)
         .replace("{total}", total)

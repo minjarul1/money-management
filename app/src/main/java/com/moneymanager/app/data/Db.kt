@@ -46,10 +46,30 @@ data class Loan(
     val remindersOn: Boolean,
     val lastReminderDay: Long?,
     val createdTs: Long,
+    /** Pay-back time on the due day (minutes after midnight), or null for "any time". */
+    val dueMinutes: Int? = null,
+    /** This loan's reminder plan. */
+    val plan: ReminderPlan = ReminderPlan(),
+    /** Late reminders already sent since the due date. */
+    val overdueSent: Int = 0,
+    /** Custom reminder text for this person; blank = use the messages from Settings. */
+    val message: String = "",
 ) {
     val remaining: Double get() = (amount - paid).coerceAtLeast(0.0)
     val isPaid: Boolean get() = remaining < 0.01
 }
+
+/**
+ * When to remind one borrower. [minutes] is the time of day (null = the default time from Settings),
+ * [beforeDays] = days before the due date (0 = no early reminder), [everyDays] = how often once late
+ * (0 = never after the due day), [maxLate] = stop after this many late reminders (0 = until paid).
+ */
+data class ReminderPlan(
+    val minutes: Int? = null,
+    val beforeDays: Int = 3,
+    val everyDays: Int = 7,
+    val maxLate: Int = 0,
+)
 
 data class Repayment(val id: Long, val loanId: Long, val amount: Double, val ts: Long, val fromSms: Boolean)
 
@@ -121,6 +141,16 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
                      ELSE 'other' END
                    WHERE category IS NULL"""
             )
+        }
+        if (oldVersion < 3) {
+            // Pay-back time and a reminder plan per loan. Defaults = the old fixed schedule.
+            db.execSQL("ALTER TABLE loans ADD COLUMN due_minutes INTEGER")
+            db.execSQL("ALTER TABLE loans ADD COLUMN remind_minutes INTEGER")
+            db.execSQL("ALTER TABLE loans ADD COLUMN before_days INTEGER NOT NULL DEFAULT 3")
+            db.execSQL("ALTER TABLE loans ADD COLUMN every_days INTEGER NOT NULL DEFAULT 7")
+            db.execSQL("ALTER TABLE loans ADD COLUMN max_late INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE loans ADD COLUMN overdue_sent INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE loans ADD COLUMN message TEXT NOT NULL DEFAULT ''")
         }
     }
 
@@ -284,20 +314,36 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
 
     // ---------- loans ----------
 
-    fun addLoan(name: String, phone: String, email: String, amount: Double, dueDay: Long, note: String): Long {
+    fun addLoan(name: String, phone: String, email: String, amount: Double, dueDay: Long, dueMinutes: Int?, note: String): Long {
         val v = ContentValues().apply {
             put("name", name); put("phone", phone); put("email", email); put("amount", amount)
-            put("due_day", dueDay); put("note", note); put("created_ts", System.currentTimeMillis())
+            put("due_day", dueDay); put("due_minutes", dueMinutes); put("note", note)
+            put("created_ts", System.currentTimeMillis())
         }
         return writableDatabase.insert("loans", null, v)
     }
 
-    fun updateLoan(id: Long, name: String, phone: String, email: String, amount: Double, dueDay: Long, note: String) {
+    /** A new due date restarts the late-reminder count. */
+    fun updateLoan(id: Long, name: String, phone: String, email: String, amount: Double, dueDay: Long, dueMinutes: Int?, note: String) {
+        val old = getLoan(id)
         val v = ContentValues().apply {
             put("name", name); put("phone", phone); put("email", email); put("amount", amount)
-            put("due_day", dueDay); put("note", note)
+            put("due_day", dueDay); put("due_minutes", dueMinutes); put("note", note)
+            if (old != null && old.dueDay != dueDay) put("overdue_sent", 0)
         }
         writableDatabase.update("loans", v, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun setPlan(id: Long, plan: ReminderPlan, message: String) {
+        val v = ContentValues().apply {
+            put("remind_minutes", plan.minutes); put("before_days", plan.beforeDays)
+            put("every_days", plan.everyDays); put("max_late", plan.maxLate); put("message", message.trim())
+        }
+        writableDatabase.update("loans", v, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun countLateReminder(loanId: Long) {
+        writableDatabase.execSQL("UPDATE loans SET overdue_sent = overdue_sent + 1 WHERE id = ?", arrayOf<Any>(loanId))
     }
 
     fun getLoan(id: Long): Loan? =
@@ -416,6 +462,13 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         amount = dbl("amount"), paid = dbl("paid"), dueDay = long("due_day"), note = str("note"),
         remindersOn = int("reminders_on") == 1, lastReminderDay = optLong("last_reminder_day"),
         createdTs = long("created_ts"),
+        dueMinutes = optLong("due_minutes")?.toInt(),
+        plan = ReminderPlan(
+            minutes = optLong("remind_minutes")?.toInt(), beforeDays = int("before_days"),
+            everyDays = int("every_days"), maxLate = int("max_late"),
+        ),
+        overdueSent = int("overdue_sent"),
+        message = str("message"),
     )
 
     private fun Cursor.col(n: String) = getColumnIndexOrThrow(n)
@@ -428,7 +481,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
     private fun Cursor.optDbl(n: String): Double? = col(n).let { if (isNull(it)) null else getDouble(it) }
 
     companion object {
-        private const val VERSION = 2
+        private const val VERSION = 3
         const val MANUAL_SENDER = "manual"
 
         const val STATUS_SENDING = "sending"

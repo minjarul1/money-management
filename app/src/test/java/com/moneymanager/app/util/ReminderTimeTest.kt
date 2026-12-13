@@ -26,4 +26,9 @@ class ReminderTimeTest {
         assertEquals("12:05 PM", ReminderTime.label(12 * 60 + 5))
         assertEquals("9:30 PM", ReminderTime.label(21 * 60 + 30))
     }
+
+    @Test fun soonestOfSeveralTimes() {
+        assertEquals(at(14, 0), ReminderTime.nextRunAny(at(11, 0), listOf(600, 840, 1200)))
+        assertEquals(at(10, 0).plusDays(1), ReminderTime.nextRunAny(at(20, 30), listOf(600, 840, 1200)))
+    }
 }

@@ -156,7 +156,7 @@ abstract class BaseActivity : Activity() {
         }
         val app = applicationContext
         Thread {
-            val n = ReminderEngine.runDue(app)
+            val n = ReminderEngine.runDue(app, ignoreTime = true)
             runOnUiThread {
                 if (!isDestroyed) {
                     toast(if (n == 0) getString(R.string.no_reminders_due) else getString(R.string.reminders_sent, n))

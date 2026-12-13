@@ -41,6 +41,7 @@ class LoanActivity : BaseActivity() {
         findViewById<Button>(R.id.repay).setOnClickListener { repay() }
         findViewById<Button>(R.id.remindSms).setOnClickListener { smsReminder() }
         findViewById<Button>(R.id.remindEmail).setOnClickListener { emailReminder() }
+        findViewById<Button>(R.id.changePlan).setOnClickListener { Forms.plan(this, loan) { bind() } }
         findViewById<Button>(R.id.delete).setOnClickListener {
             confirm(getString(R.string.confirm_delete_loan, loan.name), getString(R.string.delete)) {
                 db.deleteLoan(loan.id)
@@ -50,6 +51,7 @@ class LoanActivity : BaseActivity() {
         findViewById<Switch>(R.id.autoSwitch).setOnCheckedChangeListener { _, on ->
             if (on != loan.remindersOn) {
                 db.setReminders(loan.id, on)
+                com.moneymanager.app.reminder.ReminderScheduler.schedule(this)
                 bind()
             }
         }
@@ -75,7 +77,7 @@ class LoanActivity : BaseActivity() {
         findViewById<TextView>(R.id.loanPaid).text =
             getString(R.string.loan_paid_of, Ui.money(l.paid), Ui.money(l.amount))
         findViewById<TextView>(R.id.loanStatus).apply {
-            text = Ui.loanStatus(this@LoanActivity, l) + if (!l.isPaid) "  ${dayString(l.dueDay)}" else ""
+            text = Ui.loanStatus(this@LoanActivity, l) + if (!l.isPaid && Ui.loanState(l) != Ui.LoanState.DUE_TODAY) "  ${Prefs.dueText(l.dueDay, l.dueMinutes)}" else ""
             val (bg, fg) = when (Ui.loanState(l)) {
                 Ui.LoanState.PAID -> R.color.in_tint to R.color.money_in
                 Ui.LoanState.OVERDUE -> R.color.danger_tint to R.color.money_out
@@ -97,8 +99,11 @@ class LoanActivity : BaseActivity() {
         findViewById<TextView>(R.id.autoHelp).text = when {
             l.isPaid -> getString(R.string.auto_help_paid)
             l.phone.isBlank() -> getString(R.string.auto_help_no_phone)
-            else -> getString(R.string.auto_reminders_help)
+            !l.remindersOn -> getString(R.string.auto_help_off)
+            else -> Ui.planSummary(this, l.plan, l.dueDay, l.dueMinutes) +
+                if (l.message.isNotBlank()) "\n" + getString(R.string.sum_custom_msg) else ""
         }
+        findViewById<Button>(R.id.changePlan).visibility = if (!l.isPaid && l.phone.isNotBlank()) View.VISIBLE else View.GONE
 
         findViewById<TextView>(R.id.contact).text = buildString {
             append(getString(R.string.contact_phone, l.phone.ifBlank { "–" }))

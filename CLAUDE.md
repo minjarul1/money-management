@@ -39,9 +39,13 @@ A web app and sync come later (see roadmap) — do not add them to the Android a
 
 ## Reminder rules
 - At most **one reminder per loan per day**. Stop automatically when the loan is paid or reminders are off.
-- Default schedule: 3 days before due, on the due date, then every 7 days while overdue.
-- Daily run at 10:00 by default; the time is adjustable in Settings but always clamped to 08:00–21:00 (no messages at night). Every send is written to `reminder_log`.
-- Tone must be polite; the template is editable in Settings.
+- Each loan has a reminder plan (`ReminderPlan`): time of day, early reminder N days before (default 3),
+  the due day, then every N days while late (default 7; daily/3 days/weekly/never) with an optional
+  "stop after N late reminders". Defaults reproduce the original schedule.
+- Reminder times are always clamped to 08:00–21:00 (no messages at night); default 10:00 in Settings.
+  Every send is written to `reminder_log`.
+- Two messages, both editable in Settings and both polite: the normal one (before/on the due day) and a
+  firmer late one ({days_late}); a loan may have its own custom message instead.
 
 ## Workflow rules
 - Small, focused commits with clear messages; push to GitHub (`origin`, branch `main`) at the end of each work session.

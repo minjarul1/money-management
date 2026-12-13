@@ -29,6 +29,8 @@ class SettingsActivity : BaseActivity() {
     private lateinit var bkash: EditText
     private lateinit var template: EditText
     private lateinit var preview: TextView
+    private lateinit var lateTemplate: EditText
+    private lateinit var latePreview: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,12 +72,15 @@ class SettingsActivity : BaseActivity() {
         bkash = findViewById<EditText>(R.id.setBkash).apply { setText(Prefs.myBkash(this@SettingsActivity)) }
         template = findViewById<EditText>(R.id.setTemplate).apply { setText(Prefs.template(this@SettingsActivity)) }
         preview = findViewById(R.id.setPreview)
+        lateTemplate = findViewById<EditText>(R.id.setLateTemplate).apply { setText(Prefs.lateTemplate(this@SettingsActivity)) }
+        latePreview = findViewById(R.id.setLatePreview)
+        findViewById<Button>(R.id.setResetLate).setOnClickListener { lateTemplate.setText(Prefs.defaultLateTemplate(this)) }
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) = updatePreview()
         }
-        listOf(name, bkash, template).forEach { it.addTextChangedListener(watcher) }
+        listOf(name, bkash, template, lateTemplate).forEach { it.addTextChangedListener(watcher) }
         updatePreview()
         findViewById<Button>(R.id.setResetTemplate).setOnClickListener {
             template.setText(Prefs.defaultTemplate(this))
@@ -111,15 +116,21 @@ class SettingsActivity : BaseActivity() {
     private fun saveText() {
         if (!::name.isInitialized) return
         Prefs.save(this, name.text.toString(), bkash.text.toString(), template.text.toString())
+        Prefs.saveLateTemplate(this, lateTemplate.text.toString())
     }
 
     private fun updatePreview() {
+        if (!::latePreview.isInitialized) return
+        val me = bkash.text.toString().ifBlank { getString(R.string.me) }
         preview.text = Prefs.fillTemplate(
             template.text.toString().ifBlank { Prefs.defaultTemplate(this) },
             name = getString(R.string.sample_name), dueAmount = "2,000.00", total = "5,000.00",
-            dueDate = dayString(today() + 3),
-            myBkash = bkash.text.toString().ifBlank { getString(R.string.me) },
-            myName = name.text.toString(),
+            dueDate = dayString(today() + 3), myBkash = me, myName = name.text.toString(),
+        )
+        latePreview.text = Prefs.fillTemplate(
+            lateTemplate.text.toString().ifBlank { Prefs.defaultLateTemplate(this) },
+            name = getString(R.string.sample_name), dueAmount = "2,000.00", total = "5,000.00",
+            dueDate = dayString(today() - 4), myBkash = me, myName = name.text.toString(), daysLate = "4",
         )
     }
 

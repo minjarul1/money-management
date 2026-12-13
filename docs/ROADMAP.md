@@ -1,6 +1,12 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-13 (v0.4.0):** loan pay-back *time* and a reminder plan per loan (DB v3).
+  Loan form: date + time ("Any time" by default; long-press clears). Loan screen: plan summary in plain
+  words + "Change reminder plan" (send time, early reminder 0/1/3/7 days, late every day/3 days/week/never,
+  stop after 3/5/10 or until paid, Settings message or the person's own). Settings: separate late message.
+  Scheduler wakes at the soonest loan time. 27 unit tests green.
+  **Next:** set a plan on a real loan and check a late reminder arrives at the chosen time from the chosen SIM.
 - **2026-12-13 (v0.3.1, installed):** SIM choice really fixed. Cause: the app never had READ_PHONE_STATE,
   so it could not see the SIMs and always used the default SMS SIM (on the test phone: SIM 1 Teletalk,
   SIM 2 Airtel, default = SIM 2). Now: "SMS SIM" is the first Settings section; SIM 1 / SIM 2 buttons show

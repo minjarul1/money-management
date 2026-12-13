@@ -176,12 +176,22 @@
 
                 <TextView
                     android:id="@+id/autoHelp"
-                    style="@style/T.Meta"
+                    style="@style/T.Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="56dp"
+                    android:layout_marginEnd="8dp"
+                    android:lineSpacingMultiplier="1.3"
+                    android:textColor="@color/text_soft"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/changePlan"
+                    style="@style/Btn.Ghost"
+                    android:layout_width="wrap_content"
+                    android:layout_marginTop="10dp"
                     android:layout_marginBottom="10dp"
-                    android:text="@string/auto_reminders_help" />
+                    android:minHeight="42dp"
+                    android:text="@string/plan_change" />
             </LinearLayout>
 
             <TextView

@@ -93,7 +93,8 @@ object Ui {
         return when (loanState(l)) {
             LoanState.PAID -> ctx.getString(R.string.status_paid)
             LoanState.OVERDUE -> ctx.resources.getQuantityString(R.plurals.status_overdue, (-days).toInt(), -days)
-            LoanState.DUE_TODAY -> ctx.getString(R.string.status_due_today)
+            LoanState.DUE_TODAY -> l.dueMinutes?.let { ctx.getString(R.string.status_due_today_by, com.moneymanager.app.util.ReminderTime.label(it)) }
+                ?: ctx.getString(R.string.status_due_today)
             else -> ctx.resources.getQuantityString(R.plurals.status_due_in, days.toInt(), days)
         }
     }
@@ -103,6 +104,35 @@ object Ui {
         LoanState.OVERDUE -> R.color.money_out
         LoanState.DUE_TODAY, LoanState.SOON -> R.color.due_text
         LoanState.LATER -> R.color.text_soft
+    }
+
+    /** The plan in plain words, one line per step, e.g. "3 days before (12 Dec)". */
+    fun planSummary(ctx: Context, plan: com.moneymanager.app.data.ReminderPlan, dueDay: Long, dueMinutes: Int?): String {
+        val at = com.moneymanager.app.util.ReminderTime.label(
+            com.moneymanager.app.util.ReminderTime.clamp(plan.minutes ?: com.moneymanager.app.data.Prefs.reminderMinutes(ctx))
+        )
+        return buildString {
+            if (plan.beforeDays > 0) {
+                append("• ").append(ctx.resources.getQuantityString(R.plurals.sum_before, plan.beforeDays, plan.beforeDays,
+                    com.moneymanager.app.util.dayShort(dueDay - plan.beforeDays))).append('\n')
+            }
+            append("• ").append(ctx.getString(R.string.sum_due_day, com.moneymanager.app.data.Prefs.dueText(dueDay, dueMinutes))).append('\n')
+            append("• ").append(
+                when (plan.everyDays) {
+                    0 -> ctx.getString(R.string.sum_late_never)
+                    1 -> ctx.getString(R.string.sum_late_daily)
+                    7 -> ctx.getString(R.string.sum_late_weekly)
+                    else -> ctx.resources.getQuantityString(R.plurals.sum_late_every, plan.everyDays, plan.everyDays)
+                }
+            )
+            if (plan.everyDays > 0) {
+                append(", ").append(
+                    if (plan.maxLate > 0) ctx.resources.getQuantityString(R.plurals.sum_stop_after, plan.maxLate, plan.maxLate)
+                    else ctx.getString(R.string.sum_until_paid)
+                )
+            }
+            append('\n').append(ctx.getString(R.string.sum_at, at))
+        }
     }
 
     fun parseAmount(s: CharSequence?): Double? =

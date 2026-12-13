@@ -45,11 +45,20 @@ object Forms {
         val email = view.findViewById<EditText>(R.id.loanEmail)
         val amount = view.findViewById<EditText>(R.id.loanAmount)
         val due = view.findViewById<TextView>(R.id.loanDue)
+        val dueTime = view.findViewById<TextView>(R.id.loanDueTime)
         val note = view.findViewById<EditText>(R.id.loanNote)
 
         var dueDay = existing?.dueDay ?: (today() + 30)
         due.text = dayString(dueDay)
         due.setOnClickListener { pickDay(a, dueDay) { dueDay = it; due.text = dayString(it) } }
+        var dueMinutes: Int? = existing?.dueMinutes
+        fun showDueTime() { dueTime.text = dueMinutes?.let { ReminderTime.label(it) } ?: a.getString(R.string.any_time) }
+        showDueTime()
+        dueTime.setOnClickListener {
+            val m = dueMinutes ?: (17 * 60)
+            TimePickerDialog(a, { _, h, mm -> dueMinutes = h * 60 + mm; showDueTime() }, m / 60, m % 60, false).show()
+        }
+        dueTime.setOnLongClickListener { dueMinutes = null; showDueTime(); true }
         view.findViewById<ImageButton>(R.id.loanPick).setOnClickListener {
             a.pickContact { n, p ->
                 if (name.text.isBlank()) name.setText(n)
@@ -78,13 +87,79 @@ object Forms {
                     val p = phone.text.toString().trim().let { if (it.isEmpty()) "" else SmsParser.normalizePhone(it) }
                     val e = email.text.toString().trim()
                     val nt = note.text.toString().trim()
-                    val id = if (existing == null) db.addLoan(n, p, e, amt, dueDay, nt)
-                    else existing.id.also { db.updateLoan(it, n, p, e, amt, dueDay, nt) }
+                    val id = if (existing == null) db.addLoan(n, p, e, amt, dueDay, dueMinutes, nt)
+                    else existing.id.also { db.updateLoan(it, n, p, e, amt, dueDay, dueMinutes, nt) }
+                    com.moneymanager.app.reminder.ReminderScheduler.schedule(a)
                     dialog.dismiss()
                     onSaved(id)
                 }
             }
         }
+    }
+
+    // ---------- reminder plan for one loan ----------
+
+    private val BEFORE = listOf(0, 1, 3, 7)
+    private val EVERY = listOf(1, 3, 7, 0)
+    private val MAX = listOf(0, 3, 5, 10)
+
+    fun plan(a: BaseActivity, loan: Loan, onSaved: () -> Unit) {
+        val db = Db.get(a)
+        val view = a.layoutInflater.inflate(R.layout.dialog_plan, null)
+        val time = view.findViewById<TextView>(R.id.planTime)
+        val message = view.findViewById<EditText>(R.id.planMessage)
+        val help = view.findViewById<TextView>(R.id.planHelp)
+        val summary = view.findViewById<TextView>(R.id.planSummary)
+
+        var minutes: Int? = loan.plan.minutes
+        var before = loan.plan.beforeDays
+        var every = loan.plan.everyDays
+        var max = loan.plan.maxLate
+        var custom = loan.message.isNotBlank()
+
+        fun refresh() {
+            val m = minutes ?: com.moneymanager.app.data.Prefs.reminderMinutes(a)
+            time.text = ReminderTime.label(m) + if (minutes == null) "  " + a.getString(R.string.plan_time_default_tag) else ""
+            message.visibility = if (custom) View.VISIBLE else View.GONE
+            help.text = a.getString(if (custom) R.string.plan_custom_help else R.string.plan_default_help)
+            summary.text = Ui.planSummary(a, com.moneymanager.app.data.ReminderPlan(minutes, before, every, max), loan.dueDay, loan.dueMinutes)
+        }
+        message.setText(loan.message.ifBlank { com.moneymanager.app.data.Prefs.lateTemplate(a) })
+
+        time.setOnClickListener {
+            val m = minutes ?: com.moneymanager.app.data.Prefs.reminderMinutes(a)
+            TimePickerDialog(a, { _, h, mm ->
+                minutes = ReminderTime.clamp(h * 60 + mm)
+                if (minutes != h * 60 + mm) a.toast(a.getString(R.string.reminder_time_clamped, ReminderTime.label(minutes!!)))
+                refresh()
+            }, m / 60, m % 60, false).show()
+        }
+        Segs.fill(view.findViewById(R.id.planBefore),
+            listOf(a.getString(R.string.plan_no), a.getString(R.string.plan_1d), a.getString(R.string.plan_3d), a.getString(R.string.plan_7d)),
+            BEFORE.indexOf(before).coerceAtLeast(0)) { before = BEFORE[it]; refresh() }
+        Segs.fill(view.findViewById(R.id.planEvery),
+            listOf(a.getString(R.string.plan_daily), a.getString(R.string.plan_3d), a.getString(R.string.plan_weekly), a.getString(R.string.plan_never)),
+            EVERY.indexOf(every).coerceAtLeast(0)) { every = EVERY[it]; refresh() }
+        Segs.fill(view.findViewById(R.id.planMax),
+            listOf(a.getString(R.string.plan_until_paid), "3", "5", "10"),
+            MAX.indexOf(max).coerceAtLeast(0)) { max = MAX[it]; refresh() }
+        Segs.fill(view.findViewById(R.id.planMsgMode),
+            listOf(a.getString(R.string.plan_msg_default), a.getString(R.string.plan_msg_custom)),
+            if (custom) 1 else 0) { custom = it == 1; refresh() }
+        refresh()
+
+        AlertDialog.Builder(a)
+            .setTitle(a.getString(R.string.plan_title, loan.name))
+            .setView(view)
+            .setPositiveButton(R.string.save) { _, _ ->
+                db.setPlan(loan.id, com.moneymanager.app.data.ReminderPlan(minutes, before, every, max),
+                    if (custom) message.text.toString() else "")
+                com.moneymanager.app.reminder.ReminderScheduler.schedule(a)
+                a.toast(a.getString(R.string.plan_saved))
+                onSaved()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     // ---------- amount (repayment) ----------

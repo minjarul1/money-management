@@ -109,7 +109,7 @@
                 android:layout_marginTop="6dp"
                 android:text="@string/reminder_time_help" />
 
-            <TextView style="@style/FieldLabel" android:layout_marginTop="18dp" android:text="@string/hint_template" />
+            <TextView style="@style/FieldLabel" android:layout_marginTop="18dp" android:text="@string/hint_template_normal" />
             <EditText
                 android:id="@+id/setTemplate"
                 style="@style/Field"
@@ -136,6 +136,31 @@
 
             <Button
                 android:id="@+id/setResetTemplate"
+                style="@style/Btn.Ghost"
+                android:layout_width="wrap_content"
+                android:layout_marginTop="10dp"
+                android:minHeight="42dp"
+                android:text="@string/reset_message" />
+
+            <TextView style="@style/FieldLabel" android:layout_marginTop="22dp" android:text="@string/hint_late_template" />
+            <EditText
+                android:id="@+id/setLateTemplate"
+                style="@style/Field"
+                android:gravity="top"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:minLines="4" />
+            <TextView
+                android:id="@+id/setLatePreview"
+                style="@style/T.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/card_bg"
+                android:padding="14dp"
+                android:textSize="14sp" />
+            <Button
+                android:id="@+id/setResetLate"
                 style="@style/Btn.Ghost"
                 android:layout_width="wrap_content"
                 android:layout_marginTop="10dp"

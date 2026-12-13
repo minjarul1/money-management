@@ -99,7 +99,6 @@
     <string name="add_loan_title">Add a loan</string>
     <string name="edit_loan_title">Edit loan</string>
     <string name="label_who">Who did you lend to?</string>
-    <string name="label_due">They will pay back by</string>
     <string name="label_phone">Mobile number (for SMS reminders)</string>
     <string name="label_email">Email</string>
     <string name="hint_name">Name</string>
@@ -130,7 +129,6 @@
     <string name="remind_sms">Remind by SMS</string>
     <string name="remind_email">Remind by email</string>
     <string name="auto_reminders">Automatic reminders</string>
-    <string name="auto_reminders_help">A polite SMS 3 days before the due date, on the day, then once a week while overdue. Sent at 10 am, never at night.</string>
     <string name="auto_help_paid">This loan is paid back, so reminders have stopped.</string>
     <string name="auto_help_no_phone">Add a mobile number to send reminders.</string>
     <string name="contact_phone">Mobile: %1$s</string>
@@ -188,7 +186,6 @@
     <string name="hint_my_name">Your name</string>
     <string name="hint_my_bkash">Your bKash number</string>
     <string name="hint_template">Message text</string>
-    <string name="template_help">These words are filled in for each person: {name} {due_amount} {total} {due_date} {my_bkash} {my_name}</string>
     <string name="reset_message">Use the default message</string>
     <string name="save">Save</string>
     <string name="saved">Saved</string>
@@ -230,7 +227,6 @@
     <string name="same_as_phone">Same as phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="label_reminder_time">Send automatic reminders at</string>
     <string name="reminder_time_help">Any time between 8 AM and 9 PM, so nobody gets a reminder at night.</string>
     <string name="reminder_time_saved">Reminders will go out at %1$s</string>
     <string name="reminder_time_clamped">Reminders only go out in the daytime, so the time was set to %1$s</string>
@@ -248,4 +244,55 @@
     <string name="sim_need_permission">Allow the phone permission so the app can send from this SIM. It is only used to see your SIM cards.</string>
     <string name="sim_help">Right now SMS and reminders go from your phone\'s default SIM. Tap SIM 1 or SIM 2 to choose.</string>
     <string name="label_sim">Send SMS and reminders from</string>
+    <!-- v0.4 -->
+    <string name="any_time">Any time</string>
+    <string name="label_due">Pay back by (date and time)</string>
+    <string name="plan_change">Change reminder plan</string>
+    <string name="plan_title">Reminders for %1$s</string>
+    <string name="plan_time">Send at</string>
+    <string name="plan_time_default_tag">(default)</string>
+    <string name="plan_before">Early reminder before the due date</string>
+    <string name="plan_every">If not paid on time, remind</string>
+    <string name="plan_max">Stop after this many late reminders</string>
+    <string name="plan_message">Message</string>
+    <string name="plan_summary_label">What will happen</string>
+    <string name="plan_no">No</string>
+    <string name="plan_1d">1 day</string>
+    <string name="plan_3d">3 days</string>
+    <string name="plan_7d">7 days</string>
+    <string name="plan_daily">Daily</string>
+    <string name="plan_weekly">Weekly</string>
+    <string name="plan_never">Never</string>
+    <string name="plan_until_paid">Until paid</string>
+    <string name="plan_msg_default">From Settings</string>
+    <string name="plan_msg_custom">Own message</string>
+    <string name="plan_default_help">Uses the normal message before the due date and the late message after it (both in Settings).</string>
+    <string name="plan_custom_help">This text is sent every time, for this person only. You can use {name} {due_amount} {due_date} {days_late} {my_bkash} {my_name}.</string>
+    <string name="plan_saved">Reminder plan saved</string>
+    <string name="status_due_today_by">Due today by %1$s</string>
+    <string name="sum_due_day">On the due day, %1$s</string>
+    <string name="sum_late_never">If not paid: no more reminders</string>
+    <string name="sum_late_daily">If not paid: every day</string>
+    <string name="sum_late_weekly">If not paid: once a week</string>
+    <string name="sum_until_paid">until paid</string>
+    <string name="sum_at">Each reminder goes out at %1$s.</string>
+    <string name="sum_custom_msg">Uses this person\'s own message.</string>
+    <string name="auto_help_off">Automatic reminders are off for this loan. You can still send one by hand.</string>
+    <string name="hint_template_normal">Message before and on the due date</string>
+    <string name="hint_late_template">Message when they are late</string>
+    <string name="label_reminder_time">Default reminder time (each loan can have its own)</string>
+    <string name="template_help">These words are filled in for each person: {name} {due_amount} {total} {due_date} {days_late} {my_bkash} {my_name}</string>
+    <string name="default_late_template">Assalamu Alaikum {name}, Tk {due_amount} was due on {due_date}, {days_late} days ago. Please send it by bKash to {my_bkash} as soon as you can, or let me know when you can pay. Thank you. - {my_name}</string>
+    <plurals name="sum_before">
+        <item quantity="one">%1$d day before (%2$s)</item>
+        <item quantity="other">%1$d days before (%2$s)</item>
+    </plurals>
+    <plurals name="sum_late_every">
+        <item quantity="one">If not paid: every day</item>
+        <item quantity="other">If not paid: every %1$d days</item>
+    </plurals>
+    <plurals name="sum_stop_after">
+        <item quantity="one">stops after %1$d reminder</item>
+        <item quantity="other">stops after %1$d reminders</item>
+    </plurals>
 </resources>

@@ -45,6 +45,7 @@ class SettingsActivity : BaseActivity() {
         findViewById<View>(R.id.setSenders).setOnClickListener { SendersActivity.open(this) }
         findViewById<View>(R.id.setBackground).setOnClickListener { BackgroundSetup.show(this) }
         findViewById<View>(R.id.setAppNotices).setOnClickListener { askAppNotices() }
+        findViewById<View>(R.id.setPermissions).setOnClickListener { SetupActivity.open(this) }
 
         // Appearance: these restart the screen so the change shows at once.
         Segs.fill(
@@ -113,7 +114,7 @@ class SettingsActivity : BaseActivity() {
         }
 
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: ""
-        findViewById<TextView>(R.id.setAbout).text = getString(R.string.about, version)
+        findViewById<TextView>(R.id.setAbout).text = getString(R.string.about, version) + "\n\n" + SetupActivity.authorLine(this)
     }
 
     override fun onResume() {

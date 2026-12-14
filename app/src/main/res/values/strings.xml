@@ -195,7 +195,7 @@
     <string name="backup_done">Backup saved</string>
     <string name="restore_done">Restored: %1$d transactions, %2$d loans</string>
     <string name="file_error">That file could not be read or written. Is it a Money Manager backup?</string>
-    <string name="about">Money Manager %1$s\nYour data stays on this phone. The app has no internet access.</string>
+    <string name="about">Money Manager %1$s\nOffline mode: your data stays on this phone and nothing is sent anywhere.</string>
 
     <!-- Shared -->
     <string name="yes">Yes</string>
@@ -486,4 +486,37 @@
     <string name="an_restricted">If the switch is greyed out ("Restricted setting"): open App info for Money Manager, tap ⋮ (top right) › Allow restricted settings, then come back and turn it on.</string>
     <string name="an_on">On. bKash and CellFin notifications are being read. You can turn this off on the same page.</string>
     <string name="an_open">Open notification access</string>
+
+    <!-- Author (shown in Settings › About, the setup screen and the privacy policy) -->
+    <string name="author_name" translatable="false">minjarul1</string>
+    <string name="author_github" translatable="false">https://github.com/minjarul1/money-management</string>
+    <!-- Donation details (e.g. a bKash number or link); empty = the support line is hidden. -->
+    <string name="author_donate" translatable="false"></string>
+    <string name="author_line">Made by %1$s\nSource code, questions and problems: %2$s</string>
+    <string name="author_support">Support the app: %1$s</string>
+
+    <!-- Setup: permissions and privacy policy -->
+    <string name="setup_title">Before you start</string>
+    <string name="setup_intro">Money Manager needs a few permissions to work. Each one says why. You can allow them now or later in Settings; the app works with whatever you allow.</string>
+    <string name="setup_allow_all">Allow all</string>
+    <string name="setup_allowed">✓ Allowed</string>
+    <string name="setup_continue">Agree and continue</string>
+    <string name="setup_done">Done</string>
+    <string name="setup_settings">Permissions &amp; privacy policy</string>
+    <string name="perm_sms">SMS</string>
+    <string name="perm_sms_why">Reads bKash, Nagad, Rocket and bank SMS to add transactions, and sends loan reminders from your SIM. Other SMS are not saved.</string>
+    <string name="perm_notif">Notifications</string>
+    <string name="perm_notif_why">Tells you about new payments, loan repayments and reminders that were sent.</string>
+    <string name="perm_phone">Phone (SIM cards)</string>
+    <string name="perm_phone_why">Only to list your SIM cards so you can choose which one sends reminders. Calls are never read.</string>
+    <string name="perm_apps">Payment app notifications</string>
+    <string name="perm_apps_why">Adds payments the bKash and CellFin apps show only as a notification. Other apps\' notifications are ignored.</string>
+    <string name="perm_battery">Run in the background</string>
+    <string name="perm_battery_why">So new SMS are added the moment they arrive, even when the app is closed.</string>
+
+    <string name="policy_title">Privacy policy</string>
+    <string name="policy_short">Your money data stays on your phone. Please read the policy and agree to continue.</string>
+    <string name="policy_read">Read the privacy policy</string>
+    <string name="policy_agree">I have read and agree to the privacy policy</string>
+    <string name="policy_text">Money Manager is a free, open-source app for personal use.\n\nWhat it reads: SMS from bKash, Nagad, Rocket, banks and senders you choose to track; notifications from the bKash, CellFin, Nagad and Rocket apps (only if you turn on notification access); your SIM list (only to choose the reminder SIM); contacts you pick when adding a loan.\n\nWhat it stores: transactions, accounts, loans and reminder history, in the app\'s private storage on your phone. Other SMS and other apps\' notifications are not saved.\n\nWhat it sends: loan reminder SMS from your SIM, only to people you add, at most once a day per loan (SIM charges may apply). In Offline mode nothing else leaves your phone: no internet, no analytics, no ads, no tracking. In Online mode your data is synced only with the server you choose.\n\nBackups: only the backup file you save yourself. Phone cloud backup is turned off for this app.\n\nYour control: you can turn off any permission in Android settings, delete transactions and loans, or uninstall the app to remove all its data.\n\nThe app is provided as is, without warranty (MIT license). Check important numbers against your bank or wallet app.</string>
 </resources>

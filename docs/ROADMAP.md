@@ -1,6 +1,17 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-14 (v0.12.0, installed on the phone, not released):** **setup screen + privacy policy + author**.
+  `ui/SetupActivity` (first in `Online.next`, before the mode choice; also Settings › Permissions &
+  privacy policy): every permission with its reason and Allow / ✓ (SMS, notifications, SIM list,
+  payment-app notification access, background/battery), "Allow all", the privacy policy (dialog +
+  `docs/PRIVACY.md`) and a required "I agree" checkbox (`Prefs.policyVersion`, `POLICY_VERSION = 1`;
+  raise it when the policy changes). Author line in Setup, policy and Settings › About.
+  v0.11.0 (app notifications) was released on GitHub and installed. The phone is Android 11, so no
+  "restricted settings" step there. Notification access was **not** turned on yet (asked, no answer).
+  **Blocked on the user:** the author name to show (`author_name` is `minjarul1` for now) and the
+  donation details (`author_donate` is empty, so the line is hidden), both in `values/strings.xml`.
+  Then release v0.12.0.
 - **2026-12-14 (v0.11.0, built, not yet installed):** **payment app notifications**. Some bKash and CellFin
   payments come only as the app's notification, with no SMS. New `sms/NotificationReader`
   (NotificationListenerService, framework only) reads notifications from bKash, CellFin, Nagad and Rocket

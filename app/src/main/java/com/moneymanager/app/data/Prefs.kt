@@ -56,6 +56,10 @@ object Prefs {
     fun setReminderMinutes(ctx: Context, minutes: Int) =
         sp(ctx).edit().putInt("reminder_minutes", com.moneymanager.app.util.ReminderTime.clamp(minutes)).apply()
 
+    /** The privacy-policy version the person agreed to (0 = not yet; see SetupActivity.POLICY_VERSION). */
+    fun policyVersion(ctx: Context): Int = sp(ctx).getInt("policy_version", 0)
+    fun setPolicyVersion(ctx: Context, v: Int) = sp(ctx).edit().putInt("policy_version", v).apply()
+
     fun imported(ctx: Context): Boolean = sp(ctx).getBoolean("inbox_imported", false)
     fun setImported(ctx: Context) = sp(ctx).edit().putBoolean("inbox_imported", true).apply()
 

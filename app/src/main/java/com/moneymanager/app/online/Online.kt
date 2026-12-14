@@ -16,6 +16,7 @@ import com.moneymanager.app.ui.MainActivity
 import com.moneymanager.app.ui.ModeActivity
 import com.moneymanager.app.ui.Motion
 import com.moneymanager.app.ui.Segs
+import com.moneymanager.app.ui.SetupActivity
 
 /**
  * Offline / online mode. Offline never touches the network.
@@ -30,6 +31,7 @@ object Online {
 
     /** Where to go after the opening animation (or when a screen needs the mode settled first). */
     fun next(a: Activity): Intent = Intent(a, when {
+        SetupActivity.needed(a) -> SetupActivity::class.java
         Account.mode(a).isEmpty() -> ModeActivity::class.java
         Account.isOnline(a) && !Account.signedIn(a) -> LoginActivity::class.java
         else -> MainActivity::class.java

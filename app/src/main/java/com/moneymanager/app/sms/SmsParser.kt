@@ -83,7 +83,9 @@ object SmsParser {
      * Which wallet/bank sent this, or null if the sender is not trusted.
      * Ordinary phone numbers are never trusted (anti-spoofing).
      */
-    fun sourceOf(sender: String, body: String, trusted: Map<String, String> = emptyMap()): String? {
+    fun sourceOf(rawSender: String, body: String, trusted: Map<String, String> = emptyMap()): String? {
+        // A payment app's notification is saved as "bKash app": the app is the sender.
+        val sender = AppNotices.plain(rawSender)
         // Senders the person chose to track (may be a number; they were warned about spoofing).
         // Saved under the name they gave, so a bank that uses several numbers stays one source.
         trusted[Banks.key(sender)]?.let { name -> return trustedSource(name, body) }
@@ -103,6 +105,12 @@ object SmsParser {
         val lower = body.lowercase()
         if (NOISE.any { it in lower }) return true
         return PROMO.any { it in lower } && !BALANCE.containsMatchIn(body) && !TRX.containsMatchIn(body)
+    }
+
+    /** Has a TrxID, a balance or a money word: a receipt rather than an advert (used for app notifications). */
+    fun looksLikeReceipt(body: String): Boolean {
+        val lower = body.lowercase()
+        return TRX.containsMatchIn(body) || BALANCE.containsMatchIn(body) || TYPE_RULES.any { it.first in lower }
     }
 
     fun hasAmount(body: String): Boolean =

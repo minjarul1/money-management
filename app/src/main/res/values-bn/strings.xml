@@ -461,4 +461,12 @@
     <string name="login_where_own">নিজের সার্ভার</string>
     <string name="login_where_free_note">কিছু সেট করতে হবে না: শুধু আপনার ইমেইল। আপনার তথ্য অ্যাপ নির্মাতার চালানো Money Manager সার্ভারে থাকবে; তিনি এটি দেখভাল করেন, তবে প্রযুক্তিগতভাবে দেখতে পারেন। সেটিংস থেকে যেকোনো সময় অ্যাকাউন্ট মুছে ফেলতে পারবেন।</string>
     <string name="login_where_own_note">আপনার তথ্য আপনার নিজের চালানো সার্ভারে থাকবে (বাসার পিসি, VPS, Oracle ফ্রি)। সেটআপ গাইড প্রজেক্টের docs/HOSTING.md-এ আছে।</string>
+
+    <!-- Payment app notifications (bKash, CellFin) -->
+    <string name="an_title">পেমেন্ট অ্যাপের নোটিফিকেশন পড়ুন</string>
+    <string name="an_title_on">পেমেন্ট অ্যাপের নোটিফিকেশন: চালু</string>
+    <string name="an_intro">কিছু লেনদেন SMS ছাড়া শুধু বিকাশ বা সেলফিন অ্যাপের নোটিফিকেশনে আসে। Money Manager-কে নোটিফিকেশন অ্যাক্সেস দিলে এগুলোও যোগ হবে।\n\nশুধু বিকাশ, সেলফিন, নগদ ও রকেটের নোটিফিকেশন পড়া হয়; অন্য কোনো অ্যাপের নয়। কিছুই আপনার ফোনের বাইরে যায় না।</string>
+    <string name="an_restricted">সুইচটি ধূসর হলে ("Restricted setting"): Money Manager-এর অ্যাপ ইনফো খুলুন, উপরে ডানে ⋮ › Allow restricted settings চাপুন, তারপর ফিরে এসে চালু করুন।</string>
+    <string name="an_on">চালু। বিকাশ ও সেলফিনের নোটিফিকেশন পড়া হচ্ছে। একই পেজ থেকে বন্ধ করতে পারবেন।</string>
+    <string name="an_open">নোটিফিকেশন অ্যাক্সেস খুলুন</string>
 </resources>

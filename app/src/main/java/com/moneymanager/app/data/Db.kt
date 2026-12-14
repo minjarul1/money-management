@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.moneymanager.app.sms.AppNotices
 import com.moneymanager.app.sms.Banks
 import com.moneymanager.app.sms.ParsedTxn
 import com.moneymanager.app.sms.SmsParser
@@ -238,6 +239,21 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         // Read now (e.g. after a parser update): it no longer needs to wait in Review.
         if (id >= 0) writableDatabase.delete("unknown_sms", "msg_key = ?", arrayOf(msgKey(sender, body)))
         return id
+    }
+
+    /**
+     * True if [p] is already saved from the other channel (SMS vs. app notification, [fromApp] tells which
+     * this one is): same source, direction and amount within 10 minutes, and one of the two has no TrxID.
+     * When both have TrxIDs the (source, TrxID) index decides.
+     */
+    fun hasTwin(p: ParsedTxn, ts: Long, fromApp: Boolean): Boolean {
+        val appSender = "%" + AppNotices.SUFFIX
+        val sql = "SELECT 1 FROM txns WHERE source = ? COLLATE NOCASE AND direction = ? AND ABS(amount - ?) < 0.005 " +
+            "AND ABS(ts - ?) <= 600000 AND sender " + (if (fromApp) "NOT LIKE ?" else "LIKE ?") +
+            (if (p.trxId == null) "" else " AND trx_id IS NULL") + " LIMIT 1"
+        return readableDatabase.rawQuery(
+            sql, arrayOf(p.source, p.type.direction.toString(), p.amount.toString(), ts.toString(), appSender),
+        ).use { it.moveToFirst() }
     }
 
     /** The account an SMS belongs to; a new account is made the first time a sender is seen. */

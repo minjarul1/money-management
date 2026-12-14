@@ -478,4 +478,12 @@
     <string name="login_where_own">My own server</string>
     <string name="login_where_free_note">Nothing to set up: just your email. Your data is kept on the Money Manager server run by the app\'s maker, who looks after it but could technically see it. You can delete your account any time in Settings.</string>
     <string name="login_where_own_note">Your data stays on a server you run (home PC, VPS, Oracle free tier). The setup guide is in the project\'s docs/HOSTING.md.</string>
+
+    <!-- Payment app notifications (bKash, CellFin) -->
+    <string name="an_title">Read payment app notifications</string>
+    <string name="an_title_on">Payment app notifications: on</string>
+    <string name="an_intro">Some payments show up only as a notification from the bKash or CellFin app, with no SMS. Turn on notification access for Money Manager and these are added too.\n\nOnly notifications from bKash, CellFin, Nagad and Rocket are read; every other app\'s are ignored. Nothing leaves your phone.</string>
+    <string name="an_restricted">If the switch is greyed out ("Restricted setting"): open App info for Money Manager, tap ⋮ (top right) › Allow restricted settings, then come back and turn it on.</string>
+    <string name="an_on">On. bKash and CellFin notifications are being read. You can turn this off on the same page.</string>
+    <string name="an_open">Open notification access</string>
 </resources>

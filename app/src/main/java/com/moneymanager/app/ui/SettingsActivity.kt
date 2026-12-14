@@ -1,6 +1,7 @@
 package com.moneymanager.app.ui
 
 import android.Manifest
+import android.app.AlertDialog
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.os.Bundle
@@ -17,7 +18,9 @@ import com.moneymanager.app.online.Online
 import com.moneymanager.app.data.Backup
 import com.moneymanager.app.data.Prefs
 import com.moneymanager.app.reminder.ReminderScheduler
+import com.moneymanager.app.sms.NotificationReader
 import com.moneymanager.app.sms.Sims
+import com.moneymanager.app.util.Background
 import com.moneymanager.app.util.ReminderTime
 import com.moneymanager.app.util.dayString
 import com.moneymanager.app.util.today
@@ -41,6 +44,7 @@ class SettingsActivity : BaseActivity() {
         Online.settings(this, findViewById(R.id.modeSection))
         findViewById<View>(R.id.setSenders).setOnClickListener { SendersActivity.open(this) }
         findViewById<View>(R.id.setBackground).setOnClickListener { BackgroundSetup.show(this) }
+        findViewById<View>(R.id.setAppNotices).setOnClickListener { askAppNotices() }
 
         // Appearance: these restart the screen so the change shows at once.
         Segs.fill(
@@ -110,6 +114,25 @@ class SettingsActivity : BaseActivity() {
 
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: ""
         findViewById<TextView>(R.id.setAbout).text = getString(R.string.about, version)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        findViewById<Button>(R.id.setAppNotices).setText(
+            if (NotificationReader.isEnabled(this)) R.string.an_title_on else R.string.an_title)
+    }
+
+    /** Explains, then opens the system page for notification access (bKash / CellFin app notifications). */
+    private fun askAppNotices() {
+        val on = NotificationReader.isEnabled(this)
+        val msg = if (on) getString(R.string.an_on) else getString(R.string.an_intro) + "\n\n" + getString(R.string.an_restricted)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.an_title)
+            .setMessage(msg)
+            .setPositiveButton(R.string.an_open) { _, _ -> NotificationReader.openSettings(this) }
+            .apply { if (!on) setNeutralButton(R.string.bg_appinfo_btn) { _, _ -> Background.openAppInfo(this@SettingsActivity) } }
+            .setNegativeButton(R.string.bg_later, null)
+            .show()
     }
 
     override fun onPause() {

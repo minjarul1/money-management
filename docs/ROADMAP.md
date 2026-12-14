@@ -1,6 +1,19 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-14 (v0.11.0, built, not yet installed):** **payment app notifications**. Some bKash and CellFin
+  payments come only as the app's notification, with no SMS. New `sms/NotificationReader`
+  (NotificationListenerService, framework only) reads notifications from bKash, CellFin, Nagad and Rocket
+  packages only (`sms/AppNotices`, pure + 6 tests); title + longest text are parsed like an SMS and saved
+  with sender `bKash app` / `CellFin app`. Same payment by SMS and notification: TrxID index, plus
+  `Db.hasTwin` (same source/amount/direction within 10 min from the other channel when one has no TrxID).
+  App adverts are not kept; receipt-like unread ones go to Review. Settings › Bank SMS › "Read payment app
+  notifications" explains and opens the system page (sideloaded APK on Android 13+: App info › ⋮ ›
+  Allow restricted settings first). No DB change.
+  **Next:** install, turn on access, make a small CellFin/bKash payment; check it appears once (and not
+  twice if an SMS also comes). Package names `com.ibbl.cellfin` / `com.bKash.customerapp` are from memory:
+  if CellFin is not read, find its real package (App info) and add it to `AppNotices.APPS`; collect real
+  (anonymised) notification wording for `docs/sms-formats.md`.
 - **2026-12-14 (v0.10.1, installed on the phone, released on GitHub with the signed APK):** one sender, two accounts. The Islami Bank
   number sends CellFin receipts (`CellFin` header) and ATM/account credits (`... Islami Bank Help`); both
   were filed under the name the number was tracked with. `SmsParser.trustedSource`: wallet header →

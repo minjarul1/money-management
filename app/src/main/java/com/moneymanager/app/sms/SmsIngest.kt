@@ -4,15 +4,29 @@ import android.content.Context
 import com.moneymanager.app.data.Db
 import com.moneymanager.app.ui.Notifier
 
-/** One entry point for every SMS: parse → save → (maybe) suggest a loan repayment. */
+/**
+ * One entry point for every SMS, and for payment-app notifications ([fromApp], see [NotificationReader]):
+ * parse → save → (maybe) suggest a loan repayment.
+ */
 object SmsIngest {
 
     /** Returns true if a new transaction was saved. */
-    fun ingest(ctx: Context, sender: String, body: String, ts: Long, notify: Boolean, trusted: Map<String, String>? = null): Boolean {
+    fun ingest(ctx: Context, sender: String, body: String, ts: Long, notify: Boolean, trusted: Map<String, String>? = null,
+        fromApp: Boolean = false,
+    ): Boolean {
         val db = Db.get(ctx)
+        // A notification is saved as "bKash app", so lists show where it came from.
+        val saved = if (fromApp) sender + AppNotices.SUFFIX else sender
         val mine = trusted ?: db.trusted()
         val parsed = SmsParser.parse(sender, body, mine)
         if (parsed == null) {
+            if (fromApp) {
+                // Payment apps also post adverts; only receipt-like ones with an amount go to Review.
+                if (SmsParser.hasAmount(body) && SmsParser.looksLikeReceipt(body) && !SmsParser.isNoise(body)) {
+                    db.insertUnknown(saved, body, ts)
+                }
+                return false
+            }
             // A trusted money sender, but we could not read it: keep it for the Review tab.
             // Also a bank message from an ordinary number the person has not tracked (Islami Bank and
             // CellFin send from one): not trusted as a transaction, but kept in Review so it is not lost.
@@ -27,7 +41,10 @@ object SmsIngest {
             }
             return false
         }
-        val id = db.insertTxn(parsed, sender, body, ts)
+        // The same payment as an SMS and as an app notification: one has no TrxID to match on, so a twin
+        // (same account, amount and direction within 10 minutes, from the other channel) is skipped.
+        if (db.hasTwin(parsed, ts, fromApp)) return false
+        val id = db.insertTxn(parsed, saved, body, ts)
         if (id < 0) return false
 
         val from = parsed.counterparty

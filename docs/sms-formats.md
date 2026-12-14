@@ -51,6 +51,25 @@ or as "CellFin" (`SmsParser.trustedSource`; older transactions are re-filed by `
 
 The IBBL and CellFin wordings above are reconstructed from common formats; add real (anonymised) ones as they turn up.
 
+## App notifications (bKash, CellFin, Nagad, Rocket apps)
+Some payments are reported only by the app's own notification, with no SMS. With notification access
+turned on (Settings › Bank SMS › Read payment app notifications), `sms/NotificationReader` reads
+notifications posted by these packages only (`sms/AppNotices.kt`): `com.bKash.customerapp`,
+`com.ibbl.cellfin`, `com.konasl.nagad`, `com.dbbl.mbs.apps.main` (plus any package containing
+"bkash"/"cellfin"). The title and the longest text are joined into one body and parsed exactly like an
+SMS from that sender; the transaction is saved with the sender `bKash app` / `CellFin app`.
+
+| App | Sample (title / text) |
+|---|---|
+| bKash | `Money Received` / `You have received Tk 500.00 from 01711000000. Fee Tk 0.00. Balance Tk 1,250.50. TrxID BLC1AB2CD3` |
+| CellFin | `CellFin` / `Received: 50.00` / `From: 20501234500011111` / `TrxId: 9626121400001111` |
+
+These are modelled on the SMS wording; replace them with real (anonymised) notification text when seen.
+The same payment often arrives as SMS **and** notification: the `(source, TrxID)` index removes the
+copy; when one of the two has no TrxID, `Db.hasTwin` skips a same-account, same-amount, same-direction
+entry from the other channel within 10 minutes. Unread app notifications go to Review only if they look
+like a receipt (TrxID, balance or a money word), so adverts are not kept.
+
 ## Ignored
 - OTP / verification codes, failed or declined transactions.
 - Promotions (cashback, offer, discount…) unless the message also has a balance or TrxID.

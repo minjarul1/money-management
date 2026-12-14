@@ -488,7 +488,7 @@
     <string name="an_open">Open notification access</string>
 
     <!-- Author (shown in Settings › About, the setup screen and the privacy policy) -->
-    <string name="author_name" translatable="false">minjarul1</string>
+    <string name="author_name" translatable="false">Minjarul</string>
     <string name="author_github" translatable="false">https://github.com/minjarul1/money-management</string>
     <!-- Donation details (e.g. a bKash number or link); empty = the support line is hidden. -->
     <string name="author_donate" translatable="false"></string>

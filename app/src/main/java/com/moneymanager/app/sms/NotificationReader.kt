@@ -4,6 +4,7 @@ import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -19,9 +20,16 @@ import java.util.concurrent.Executors
 class NotificationReader : NotificationListenerService() {
 
     override fun onListenerConnected() {
+        connected = true
         // Catch up on payment notifications still in the shade (posted while the app was stopped).
         val now = try { activeNotifications } catch (e: RuntimeException) { null } ?: return
         now.forEach { take(it) }
+    }
+
+    override fun onListenerDisconnected() {
+        connected = false
+        // Some phones (e.g. Infinix/XOS battery saving) unbind the reader; ask Android to bring it back.
+        rebind(applicationContext)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -54,6 +62,9 @@ class NotificationReader : NotificationListenerService() {
         /** One thread, so two copies of the same notification are saved one after the other. */
         private val WORK = Executors.newSingleThreadExecutor()
 
+        /** True while Android is handing notifications to the reader (it runs in the app's process). */
+        @Volatile private var connected = false
+
         private fun component(ctx: Context) = ComponentName(ctx, NotificationReader::class.java)
 
         /** True when the person has given the app notification access. */
@@ -61,6 +72,25 @@ class NotificationReader : NotificationListenerService() {
             val on = Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners") ?: return false
             val me = component(ctx)
             return on.split(':').any { ComponentName.unflattenFromString(it) == me }
+        }
+
+        /**
+         * Reconnects the reader when access is on but it is not connected. After an app update, or when the
+         * phone's battery saver stops the app, Android can keep access "on" but stop handing notifications
+         * over. [requestRebind] fixes that on most phones; some (Infinix/XOS) ignore it, so the reader's
+         * component is also switched off and on, which makes Android bind it again.
+         */
+        fun rebind(ctx: Context) {
+            if (connected || !isEnabled(ctx)) return
+            val me = component(ctx)
+            try {
+                val pm = ctx.packageManager
+                pm.setComponentEnabledSetting(me, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+                pm.setComponentEnabledSetting(me, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
+            } catch (e: RuntimeException) { /* keep going: requestRebind may still work */ }
+            try {
+                requestRebind(me)
+            } catch (e: RuntimeException) { /* access was just turned off: nothing to do */ }
         }
 
         /** Opens the system page where notification access is turned on or off. */

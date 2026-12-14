@@ -51,6 +51,21 @@ class AppNoticesTest {
         assertEquals("9626121400001111", t.trxId)
     }
 
+    @Test fun realCellFinDebitNotification() {
+        val body = AppNotices.body("CellFin to Bank Acc",
+            "Tk 55.75 has been debited from your CellFin ****1234 on 15 Dec 2026 at 12:03:00 AM", null)!!
+        val t = SmsParser.parse("CellFin", body)!!
+        assertEquals("CellFin", t.source)
+        assertEquals(TxnType.DEBIT, t.type)
+        assertEquals(55.75, t.amount, 0.001)
+    }
+
+    @Test fun bkashNotificationWithoutAmountIsSkipped() {
+        val body = AppNotices.body("Send Money", "11:57pm 14/12/2026", null)!!
+        assertNull(SmsParser.parse("bKash", body))
+        assertFalse(SmsParser.hasAmount(body))
+    }
+
     @Test fun advertIsNotAReceipt() {
         val ad = "Get 10% cashback up to Tk 500 on CellFin payments. Offer valid till 31 Dec"
         assertNull(SmsParser.parse("CellFin", ad))

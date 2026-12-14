@@ -1,6 +1,16 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-15 (v0.12.1, installed on the phone):** **payment-app notifications were not being read.** On the
+  Infinix (XOS) phone notification access was "on" but the reader was not bound (not in dumpsys' *Live
+  notification listeners*), so nothing arrived; it drops after every app update and XOS ignores
+  `requestRebind`. Fix: `NotificationReader.rebind` (when not connected: switch the component off/on +
+  `requestRebind`), called on app open (`MainActivity.onResume`), boot/update (`BootReceiver`) and
+  `onListenerDisconnected`. Verified: reconnects ~3 s after opening the app. Real formats seen: CellFin
+  `CellFin to Bank Acc` / `Tk … has been debited from your CellFin ****…` (parses: test added); bKash's
+  notification is only `Send Money` / a time, **no amount**, so the bKash SMS stays the source for bKash.
+  **To check:** the 15 Dec CellFin Tk 55.75 debit (in the shade at fix time) shows up in the list.
+  Donations still postponed (see below).
 - **2026-12-14 (v0.12.0, installed on the phone, released on GitHub with the signed APK):** **setup screen +
   privacy policy + author**. `ui/SetupActivity` (first in `Online.next`, before the mode choice; also
   Settings › Permissions & privacy policy): every permission with its reason and Allow / ✓ (SMS,

@@ -63,8 +63,13 @@ SMS from that sender; the transaction is saved with the sender `bKash app` / `Ce
 |---|---|
 | bKash | `Money Received` / `You have received Tk 500.00 from 01711000000. Fee Tk 0.00. Balance Tk 1,250.50. TrxID BLC1AB2CD3` |
 | CellFin | `CellFin` / `Received: 50.00` / `From: 20501234500011111` / `TrxId: 9626121400001111` |
+| CellFin (real, 2026-12) | `CellFin to Bank Acc` / `Tk 55.75 has been debited from your CellFin ****1234 on 15 Dec 2026 at 12:03:00 AM` |
+| bKash (real, 2026-12) | `Send Money` / `11:57pm 14/12/2026` — no amount: nothing to read, the bKash SMS carries the details |
 
-These are modelled on the SMS wording; replace them with real (anonymised) notification text when seen.
+The first two rows are modelled on the SMS wording; the "real" rows are seen on a phone (anonymised).
+Some phones (Infinix/XOS) keep notification access "on" but stop delivering notifications after an app
+update or a battery-saver kill; `NotificationReader.rebind` asks Android to reconnect on app open, on
+boot/update and when the reader is disconnected.
 The same payment often arrives as SMS **and** notification: the `(source, TrxID)` index removes the
 copy; when one of the two has no TrxID, `Db.hasTwin` skips a same-account, same-amount, same-direction
 entry from the other channel within 10 minutes. Unread app notifications go to Review only if they look

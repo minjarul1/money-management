@@ -20,6 +20,7 @@ import android.widget.ListView
 import android.widget.TextView
 import com.moneymanager.app.R
 import com.moneymanager.app.sms.InboxImporter
+import com.moneymanager.app.sms.NotificationReader
 import com.moneymanager.app.online.Online
 import com.moneymanager.app.data.Db
 import com.moneymanager.app.data.Prefs
@@ -112,6 +113,7 @@ class MainActivity : BaseActivity() {
         refresh()
         Online.onMainResume(this) { refresh() }
         catchUpSms()
+        NotificationReader.rebind(this)
     }
 
     /** Adds SMS the phone did not hand to the app while it was closed (see InboxImporter.catchUp). */

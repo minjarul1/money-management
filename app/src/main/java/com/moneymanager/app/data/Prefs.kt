@@ -76,6 +76,17 @@ object Prefs {
     fun notifiedVersion(ctx: Context): String = sp(ctx).getString("update_notified", "") ?: ""
     fun setNotifiedVersion(ctx: Context, tag: String) = sp(ctx).edit().putString("update_notified", tag).apply()
 
+    /** Auto-backup file chosen by the person (content URI), "" = off. */
+    fun autoBackupUri(ctx: Context): String = sp(ctx).getString("auto_backup_uri", "") ?: ""
+    fun setAutoBackupUri(ctx: Context, uri: String) = sp(ctx).edit().putString("auto_backup_uri", uri).apply()
+    fun lastAutoBackup(ctx: Context): Long = sp(ctx).getLong("auto_backup_ts", 0L)
+    fun setLastAutoBackup(ctx: Context, ts: Long) = sp(ctx).edit().putLong("auto_backup_ts", ts).apply()
+    /** Why the last auto-backup failed ("" = it did not); auto-backup waits until the file is chosen again. */
+    fun autoBackupError(ctx: Context): String = sp(ctx).getString("auto_backup_error", "") ?: ""
+    fun setAutoBackupError(ctx: Context, e: String) = sp(ctx).edit().putString("auto_backup_error", e).apply()
+    fun autoBackupPrint(ctx: Context): String = sp(ctx).getString("auto_backup_print", "") ?: ""
+    fun setAutoBackupPrint(ctx: Context, p: String) = sp(ctx).edit().putString("auto_backup_print", p).apply()
+
     fun policyVersion(ctx: Context): Int = sp(ctx).getInt("policy_version", 0)
     fun setPolicyVersion(ctx: Context, v: Int) = sp(ctx).edit().putInt("policy_version", v).apply()
 

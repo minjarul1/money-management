@@ -16,6 +16,7 @@ import android.widget.Switch
 import android.widget.TextView
 import com.moneymanager.app.R
 import com.moneymanager.app.online.Online
+import com.moneymanager.app.data.AutoBackup
 import com.moneymanager.app.data.Backup
 import com.moneymanager.app.data.Prefs
 import com.moneymanager.app.online.UpdateCheck
@@ -123,6 +124,15 @@ class SettingsActivity : BaseActivity() {
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: ""
         findViewById<TextView>(R.id.setAbout).text = getString(R.string.about, version) + "\n\n" + SetupActivity.authorLine(this)
         setupUpdates()
+        findViewById<Button>(R.id.setAutoBackup).setOnClickListener {
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/json")
+                .putExtra(Intent.EXTRA_TITLE, "MoneyManager-backup.json")
+            startActivityForResult(intent, REQ_AUTO_BACKUP)
+        }
+        findViewById<Button>(R.id.setAutoBackupOff).setOnClickListener { AutoBackup.turnOff(this); showAutoBackup() }
+        showAutoBackup()
         if (intent.getBooleanExtra(EXTRA_ABOUT, false)) {
             val body = findViewById<View>(R.id.body)
             (body.parent as? android.widget.ScrollView)?.let { sv -> sv.post { sv.fullScroll(View.FOCUS_DOWN) } }
@@ -158,6 +168,21 @@ class SettingsActivity : BaseActivity() {
                 runOnUiThread { if (!isDestroyed) { b.isEnabled = true; showUpdate(msg) } }
             }.start()
         }
+    }
+
+    /** Settings › Data: is auto-backup on, when it last ran, or why it stopped. */
+    private fun showAutoBackup() {
+        val on = AutoBackup.uri(this) != null
+        val err = Prefs.autoBackupError(this)
+        val last = Prefs.lastAutoBackup(this)
+        findViewById<TextView>(R.id.setAutoBackupStatus).text = when {
+            !on -> getString(R.string.auto_backup_help)
+            err.isNotEmpty() -> getString(R.string.auto_backup_failed)
+            last > 0 -> getString(R.string.auto_backup_last, com.moneymanager.app.util.timeString(last))
+            else -> getString(R.string.auto_backup_help)
+        }
+        findViewById<Button>(R.id.setAutoBackup).setText(if (on) R.string.auto_backup_change else R.string.auto_backup_choose)
+        findViewById<View>(R.id.setAutoBackupOff).visibility = if (on) View.VISIBLE else View.GONE
     }
 
     private fun showUpdate(message: String?) {
@@ -251,6 +276,11 @@ class SettingsActivity : BaseActivity() {
         if (resultCode != RESULT_OK || uri == null) return
         when (requestCode) {
             REQ_BACKUP -> runInBackground({ Backup.export(applicationContext, uri); getString(R.string.backup_done) })
+            REQ_AUTO_BACKUP -> runInBackground({
+                val ok = AutoBackup.choose(applicationContext, uri)
+                runOnUiThread { if (!isDestroyed) showAutoBackup() }
+                getString(if (ok) R.string.auto_backup_done else R.string.auto_backup_failed)
+            })
             REQ_RESTORE -> confirm(getString(R.string.restore_confirm), getString(R.string.restore)) {
                 runInBackground({
                     val r = Backup.import(applicationContext, uri)
@@ -280,6 +310,7 @@ class SettingsActivity : BaseActivity() {
         private const val REQ_PHONE = 11
         private const val REQ_BACKUP = 12
         private const val REQ_RESTORE = 13
+        private const val REQ_AUTO_BACKUP = 14
         /** Opened from the "update available" notification: scroll to Updates. */
         const val EXTRA_ABOUT = "about"
     }

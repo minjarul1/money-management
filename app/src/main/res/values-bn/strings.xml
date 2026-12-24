@@ -602,4 +602,13 @@
     <string name="update_bad_signature">নামানো ফাইল এই অ্যাপের চাবি দিয়ে সাইন করা নয়, তাই ইনস্টল করা হয়নি।</string>
     <string name="notif_update_title">আপডেট এসেছে: %1$s</string>
     <string name="notif_update_text">নতুন কী আছে দেখতে ও ইনস্টল করতে চাপুন।</string>
+
+    <!-- অটো-ব্যাকআপ (v0.13) -->
+    <string name="auto_backup_choose">একটি ফাইলে অটো-ব্যাকআপ (যেমন Google Drive)</string>
+    <string name="auto_backup_change">অটো-ব্যাকআপ: অন্য ফাইল বাছুন</string>
+    <string name="auto_backup_off">অটো-ব্যাকআপ বন্ধ করুন</string>
+    <string name="auto_backup_help">একটি ফাইল বাছুন, যেমন Google Drive-এ। কিছু বদলালে অ্যাপ সেটি আবার লেখে (সর্বোচ্চ ৬ ঘণ্টায় একবার), আর দিনে একবার। সদকা এতে থাকে না। ফেরত আনতে রিস্টোর চেপে ওই ফাইল বাছুন।</string>
+    <string name="auto_backup_last">অটো-ব্যাকআপ চালু। শেষবার সেভ হয়েছে %1$s।</string>
+    <string name="auto_backup_failed">অটো-ব্যাকআপ থেমে গেছে: ফাইলে লেখা যায়নি (মুছে গেছে, বা Drive থেকে সাইন আউট)। ফাইলটি আবার বাছুন।</string>
+    <string name="auto_backup_done">অটো-ব্যাকআপ চালু। এখনই সেভ হয়েছে।</string>
 </resources>

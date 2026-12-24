@@ -268,6 +268,25 @@
                 android:layout_width="match_parent"
                 android:layout_marginTop="10dp"
                 android:text="@string/restore" />
+            <Button
+                android:id="@+id/setAutoBackup"
+                style="@style/Btn.Ghost"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="@string/auto_backup_choose" />
+            <TextView
+                android:id="@+id/setAutoBackupStatus"
+                style="@style/T.Meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" />
+            <Button
+                android:id="@+id/setAutoBackupOff"
+                style="@style/Btn.Ghost"
+                android:layout_width="match_parent"
+                android:layout_marginTop="6dp"
+                android:text="@string/auto_backup_off"
+                android:visibility="gone" />
 
             <TextView style="@style/T.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="36dp" android:text="@string/sec_updates" android:textSize="18sp" />
             <Switch

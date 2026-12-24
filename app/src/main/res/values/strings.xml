@@ -625,4 +625,13 @@
     <string name="update_bad_signature">The download is not signed with this app\'s key, so it was not installed.</string>
     <string name="notif_update_title">Update available: %1$s</string>
     <string name="notif_update_text">Tap to see what\'s new and install.</string>
+
+    <!-- Auto-backup (v0.13) -->
+    <string name="auto_backup_choose">Auto-backup to a file (e.g. Google Drive)</string>
+    <string name="auto_backup_change">Auto-backup: choose another file</string>
+    <string name="auto_backup_off">Turn off auto-backup</string>
+    <string name="auto_backup_help">Pick a file, for example in Google Drive. The app rewrites it after changes (at most every 6 hours) and once a day. Sadaqah is not included. To restore, use Restore and pick that file.</string>
+    <string name="auto_backup_last">Auto-backup is on. Last saved %1$s.</string>
+    <string name="auto_backup_failed">Auto-backup stopped: the file could not be written (removed, or Drive signed out). Choose the file again.</string>
+    <string name="auto_backup_done">Auto-backup is on. Saved now.</string>
 </resources>

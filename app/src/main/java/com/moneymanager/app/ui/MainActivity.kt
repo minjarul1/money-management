@@ -128,6 +128,8 @@ class MainActivity : BaseActivity() {
         NotificationReader.rebind(this)
         maybeDebtPopup()
         com.moneymanager.app.online.UpdateCheck.maybeCheck(this)
+        val app = applicationContext
+        Thread { runCatching { com.moneymanager.app.data.AutoBackup.runIfDue(app, daily = false) } }.start()
     }
 
     /** On app open: "You can pay back Karim ৳5,000" for the first debt not yet noticed today. */

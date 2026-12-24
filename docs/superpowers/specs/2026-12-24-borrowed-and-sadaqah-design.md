@@ -96,3 +96,35 @@ Framework Android only, no libraries; `strings.xml` + Bangla `values-bn`; folder
 
 ## Left to the builder
 Exact layouts and copy within the theme; notification ids; CSV escaping; Bangla wording.
+
+---
+
+# Part 2 (added 2026-12-24): update notification + Google Drive auto-backup
+
+Built after part 1, in this order. Both decided by the user on 2026-12-24.
+
+## Update notification (user chose: ask on first run, default on)
+- **Rule change:** Offline mode may make exactly one kind of connection: the update check to GitHub
+  (`api.github.com` + the release asset download), only while the switch is on. CLAUDE.md and the
+  privacy policy are updated (raise `POLICY_VERSION`), and the switch is shown on the Setup screen and in
+  Settings › About ("Check for updates — contacts GitHub only").
+- `online/Updates.kt` (or `util/`): once a day (on app open and in the daily alarm, behind the switch)
+  `GET https://api.github.com/repos/minjarul1/money-management/releases/latest`; compare `tag_name`
+  (`v0.13.0`) with `BuildConfig`/package `versionName` numerically. Newer → notification
+  "Update available: 0.13.0" with the first lines of the notes; one notification per version.
+- Tap → Settings › About shows the notes and **Download and install**: download the `.apk` asset into the
+  app's cache over HTTPS, check **its SHA-256 against the "APK SHA-256" line of the release notes** and that
+  **its signing certificate equals the installed app's** (`getPackageArchiveInfo` + signing info); then hand
+  it to the system installer (`PackageInstaller` session, `REQUEST_INSTALL_PACKAGES`). Any mismatch → stop,
+  delete the file, explain. The person still confirms the install on Android's screen; data is kept.
+- No token, no analytics; nothing about the user is sent (plain GET, generic User-Agent).
+
+## Google Drive auto-backup (user chose: backup file, no library)
+- Settings › Backup › **Auto-backup to a file** → system "Create document" picker (choose Google Drive),
+  name `MoneyManager-backup.json`; keep a persisted URI permission.
+- The app rewrites that file (same JSON as the backup, **without sadaqah**) after changes, at most every
+  6 hours, plus once in the daily alarm; shows "Last backup: …" or the error (e.g. Drive signed out, file
+  removed → ask to choose again). The Drive app does the upload; the app itself makes no network call.
+- Restore = existing Import, pick the file from Drive (merge, never deletes).
+- Not live sync between two phones (that stays the Online server). Must be tested on the user's phone
+  (Drive's file provider must accept writes to the chosen file).

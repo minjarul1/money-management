@@ -567,4 +567,44 @@
     <string name="sec_debts">Money I borrowed</string>
     <string name="label_cushion">Keep for myself (৳)</string>
     <string name="cushion_help">You\'re told you can pay back only when your chosen accounts still keep this much after paying.</string>
+
+    <!-- Sadaqah (v0.13): private -->
+    <string name="sadaqah_title">Sadaqah</string>
+    <string name="sadaqah_link">Sadaqah: your private record</string>
+    <string name="sadaqah_private">Kept only on this phone. Never synced, and never on the web dashboard. Export it yourself when you need it.</string>
+    <string name="sadaqah_year">Given this year</string>
+    <string name="sadaqah_tap_show">Tap the card to show</string>
+    <string name="sadaqah_open_count">Intended: %1$d</string>
+    <string name="sadaqah_add">Add</string>
+    <string name="sadaqah_export">Export</string>
+    <string name="sadaqah_sec_intended">Intended</string>
+    <string name="sadaqah_sec_given">Given</string>
+    <string name="sadaqah_empty">Nothing yet. Add sadaqah you gave, or one you intend to give.</string>
+    <string name="sadaqah_add_title">Add sadaqah</string>
+    <string name="sadaqah_edit_title">Edit sadaqah</string>
+    <string name="label_sadaqah_type">Type</string>
+    <string name="label_sadaqah_to">To whom</string>
+    <string name="sadaqah_anonymous">Anonymous</string>
+    <string name="label_sadaqah_reason">Reason or niyyah</string>
+    <string name="label_sadaqah_date">Date</string>
+    <string name="sadaqah_given_now">Given</string>
+    <string name="sadaqah_intend">I intend to give</string>
+    <string name="label_paid_from">Paid from</string>
+    <string name="paid_from_none">Not recorded (an SMS records it, or cash)</string>
+    <string name="sadaqah_mark_given">Mark given</string>
+    <string name="sadaqah_saved">Saved</string>
+    <string name="confirm_delete_sadaqah">Delete this entry?</string>
+    <string name="sadaqah_exported">Exported</string>
+    <string name="sadaqah_export_failed">Could not export</string>
+    <string name="notif_sadaqah_title">A gentle reminder</string>
+    <plurals name="notif_sadaqah_text">
+        <item quantity="one">You have %1$d sadaqah you intended to give. Tap to see.</item>
+        <item quantity="other">You have %1$d sadaqahs you intended to give. Tap to see.</item>
+    </plurals>
+    <string-array name="sadaqah_kinds">
+        <item>Sadaqah</item>
+        <item>Zakat</item>
+        <item>Sadaqah Jariyah</item>
+        <item>Fitrah</item>
+    </string-array>
 </resources>

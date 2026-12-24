@@ -544,4 +544,44 @@
     <string name="sec_debts">আমার নেওয়া ধার</string>
     <string name="label_cushion">নিজের জন্য রাখুন (৳)</string>
     <string name="cushion_help">ফেরত দেওয়ার পরও বাছাই করা অ্যাকাউন্টে এতটুকু থাকলে তবেই জানানো হবে।</string>
+
+    <!-- সদকা (v0.13): গোপন -->
+    <string name="sadaqah_title">সদকা</string>
+    <string name="sadaqah_link">সদকা: আপনার গোপন হিসাব</string>
+    <string name="sadaqah_private">শুধু এই ফোনে থাকে। কখনো সিঙ্ক হয় না, ওয়েব ড্যাশবোর্ডেও দেখায় না। দরকার হলে নিজে এক্সপোর্ট করুন।</string>
+    <string name="sadaqah_year">এই বছর দিয়েছেন</string>
+    <string name="sadaqah_tap_show">দেখতে কার্ডে চাপুন</string>
+    <string name="sadaqah_open_count">নিয়ত: %1$d</string>
+    <string name="sadaqah_add">যোগ করুন</string>
+    <string name="sadaqah_export">এক্সপোর্ট</string>
+    <string name="sadaqah_sec_intended">নিয়ত করেছেন</string>
+    <string name="sadaqah_sec_given">দিয়েছেন</string>
+    <string name="sadaqah_empty">এখনো কিছু নেই। যে সদকা দিয়েছেন বা দেওয়ার নিয়ত করেছেন, যোগ করুন।</string>
+    <string name="sadaqah_add_title">সদকা যোগ করুন</string>
+    <string name="sadaqah_edit_title">সদকা বদলান</string>
+    <string name="label_sadaqah_type">ধরন</string>
+    <string name="label_sadaqah_to">কাকে</string>
+    <string name="sadaqah_anonymous">নাম গোপন</string>
+    <string name="label_sadaqah_reason">কারণ বা নিয়ত</string>
+    <string name="label_sadaqah_date">তারিখ</string>
+    <string name="sadaqah_given_now">দিয়েছি</string>
+    <string name="sadaqah_intend">দেওয়ার নিয়ত</string>
+    <string name="label_paid_from">কোথা থেকে দিয়েছেন</string>
+    <string name="paid_from_none">আলাদা করে নয় (SMS-এ আসবে, বা নগদ)</string>
+    <string name="sadaqah_mark_given">দিয়েছি চিহ্ন দিন</string>
+    <string name="sadaqah_saved">সেভ হয়েছে</string>
+    <string name="confirm_delete_sadaqah">এই হিসাব মুছবেন?</string>
+    <string name="sadaqah_exported">এক্সপোর্ট হয়েছে</string>
+    <string name="sadaqah_export_failed">এক্সপোর্ট করা যায়নি</string>
+    <string name="notif_sadaqah_title">একটি কোমল স্মরণ</string>
+    <plurals name="notif_sadaqah_text">
+        <item quantity="one">আপনার %1$dটি সদকা দেওয়ার নিয়ত বাকি আছে। দেখতে চাপুন।</item>
+        <item quantity="other">আপনার %1$dটি সদকা দেওয়ার নিয়ত বাকি আছে। দেখতে চাপুন।</item>
+    </plurals>
+    <string-array name="sadaqah_kinds">
+        <item>সদকা</item>
+        <item>যাকাত</item>
+        <item>সদকায়ে জারিয়া</item>
+        <item>ফিতরা</item>
+    </string-array>
 </resources>

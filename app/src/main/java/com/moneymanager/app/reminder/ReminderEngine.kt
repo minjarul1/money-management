@@ -12,6 +12,7 @@ import com.moneymanager.app.util.Debts
 import com.moneymanager.app.util.Lang
 import com.moneymanager.app.util.LoanRules
 import com.moneymanager.app.util.ReminderTime
+import com.moneymanager.app.util.SadaqahMath
 import com.moneymanager.app.util.today
 import java.time.LocalTime
 
@@ -79,7 +80,17 @@ object ReminderEngine {
             Notifier.info(ctx, 2001, res.getString(R.string.notif_reminders_sent, sentTo.size), sentTo.joinToString(", "))
         }
         remindMeAboutDebts(ctx, ignoreTime)
+        remindSadaqahIntentions(ctx)
         return sentTo.size
+    }
+
+    /** Fridays, at most once a week: a gentle word about sadaqah the person intended to give. */
+    private fun remindSadaqahIntentions(ctx: Context) {
+        val open = Db.get(ctx).listSadaqah().count { !it.isGiven }
+        val date = java.time.LocalDate.now()
+        if (!SadaqahMath.intentionReminderDue(date, Prefs.sadaqahRemindedDay(ctx), open)) return
+        Notifier.sadaqahIntention(ctx, open)
+        Prefs.setSadaqahRemindedDay(ctx, date.toEpochDay())
     }
 
     /**

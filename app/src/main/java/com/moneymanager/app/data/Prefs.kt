@@ -61,6 +61,10 @@ object Prefs {
     fun debtCushion(ctx: Context): Double = sp(ctx).getFloat("debt_cushion", 0f).toDouble()
     fun setDebtCushion(ctx: Context, v: Double) = sp(ctx).edit().putFloat("debt_cushion", v.toFloat()).apply()
 
+    /** The day the last Friday sadaqah-intention reminder was shown (epoch day), or null. */
+    fun sadaqahRemindedDay(ctx: Context): Long? = sp(ctx).getLong("sadaqah_reminded_day", -1L).takeIf { it >= 0 }
+    fun setSadaqahRemindedDay(ctx: Context, day: Long) = sp(ctx).edit().putLong("sadaqah_reminded_day", day).apply()
+
     fun policyVersion(ctx: Context): Int = sp(ctx).getInt("policy_version", 0)
     fun setPolicyVersion(ctx: Context, v: Int) = sp(ctx).edit().putInt("policy_version", v).apply()
 

@@ -315,6 +315,7 @@ class MainActivity : BaseActivity() {
         }
         if (walletFilter != null && wallets.none { it.id == walletFilter }) walletFilter = null
         rows += Row.Wallets(wallets, walletFilter, summaries.sumOf { it.balance })
+        if (walletFilter == null) rows += Row.Notice(getString(R.string.sadaqah_link), emptyList(), info = true) { SadaqahActivity.open(this) }
         val spending = db.monthSpendingByCategory()
         if (spending.isNotEmpty() && walletFilter == null) rows += Row.Spending(spending)
 

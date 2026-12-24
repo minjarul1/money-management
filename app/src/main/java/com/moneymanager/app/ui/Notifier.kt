@@ -142,6 +142,25 @@ object Notifier {
         )
     }
 
+    /** Friday: "You have N sadaqah you intended to give". No amounts or names (it may show on the lock screen). */
+    fun sadaqahIntention(ctx: Context, open: Int) {
+        if (!canNotify(ctx)) return
+        createChannels(ctx)
+        val res = Lang.wrap(ctx)
+        val text = res.resources.getQuantityString(R.plurals.notif_sadaqah_text, open, open)
+        val pi = PendingIntent.getActivity(ctx, SADAQAH_ID, Intent(ctx, SadaqahActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(ctx, CH_REMINDER)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setColor(ctx.getColor(R.color.brand))
+            .setContentTitle(res.getString(R.string.notif_sadaqah_title))
+            .setContentText(text)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        ctx.getSystemService(NotificationManager::class.java)?.notify(SADAQAH_ID, n)
+    }
+
     /** "Islami Bank SMS from +8801… isn't read yet" with a Track button. Once per sender. */
     fun askTrack(ctx: Context, sender: String, bankName: String) {
         val key = com.moneymanager.app.sms.Banks.key(sender)
@@ -214,6 +233,7 @@ object Notifier {
     const val BACKGROUND_ID = 900
     private const val TRACK_ID_BASE = 20_000
     private const val DEBT_ID_BASE = 100_000
+    private const val SADAQAH_ID = 901
     private const val DAY = 86_400_000L
 
     fun info(ctx: Context, id: Int, title: String, text: String) {

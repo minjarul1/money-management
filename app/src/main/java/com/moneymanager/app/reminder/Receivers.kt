@@ -14,6 +14,7 @@ class ReminderReceiver : BroadcastReceiver() {
         Thread {
             try {
                 ReminderEngine.runDue(app)
+                runCatching { com.moneymanager.app.online.UpdateCheck.maybeCheck(app) }
             } finally {
                 ReminderScheduler.schedule(app) // tomorrow
                 pending.finish()

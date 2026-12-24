@@ -12,11 +12,14 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.RadioGroup
+import android.widget.Switch
 import android.widget.TextView
 import com.moneymanager.app.R
 import com.moneymanager.app.online.Online
 import com.moneymanager.app.data.Backup
 import com.moneymanager.app.data.Prefs
+import com.moneymanager.app.online.UpdateCheck
+import com.moneymanager.app.util.Updates
 import com.moneymanager.app.reminder.ReminderScheduler
 import com.moneymanager.app.sms.NotificationReader
 import com.moneymanager.app.sms.Sims
@@ -119,6 +122,51 @@ class SettingsActivity : BaseActivity() {
 
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: ""
         findViewById<TextView>(R.id.setAbout).text = getString(R.string.about, version) + "\n\n" + SetupActivity.authorLine(this)
+        setupUpdates()
+        if (intent.getBooleanExtra(EXTRA_ABOUT, false)) {
+            val body = findViewById<View>(R.id.body)
+            (body.parent as? android.widget.ScrollView)?.let { sv -> sv.post { sv.fullScroll(View.FOCUS_DOWN) } }
+        }
+    }
+
+    /** Settings › Updates: the switch, what was found, and Check now / Download and install. */
+    private fun setupUpdates() {
+        findViewById<Switch>(R.id.setUpdates).apply {
+            isChecked = Prefs.updateCheck(this@SettingsActivity)
+            setOnCheckedChangeListener { _, on -> Prefs.setUpdateCheck(this@SettingsActivity, on) }
+        }
+        showUpdate(null)
+        findViewById<Button>(R.id.setUpdateNow).setOnClickListener { b ->
+            val pending = Prefs.availableUpdate(this)
+            b.isEnabled = false
+            findViewById<TextView>(R.id.setUpdateStatus).setText(R.string.update_checking)
+            val app = applicationContext
+            Thread {
+                val msg: String? = if (pending.isNotEmpty() && Updates.isNewer(UpdateCheck.currentVersion(app), pending)) {
+                    when (UpdateCheck.install(this)) {
+                        UpdateCheck.Outcome.STARTED -> getString(R.string.update_started)
+                        UpdateCheck.Outcome.NEED_PERMISSION -> getString(R.string.update_need_permission)
+                        UpdateCheck.Outcome.NO_CHECKSUM -> getString(R.string.update_no_checksum)
+                        UpdateCheck.Outcome.BAD_CHECKSUM -> getString(R.string.update_bad_checksum)
+                        UpdateCheck.Outcome.BAD_SIGNATURE -> getString(R.string.update_bad_signature)
+                        UpdateCheck.Outcome.NO_UPDATE -> { Prefs.setAvailableUpdate(app, ""); null }
+                        UpdateCheck.Outcome.FAILED -> getString(R.string.update_failed)
+                    }
+                } else {
+                    if (runCatching { UpdateCheck.checkNow(app) }.isFailure) getString(R.string.update_failed) else null
+                }
+                runOnUiThread { if (!isDestroyed) { b.isEnabled = true; showUpdate(msg) } }
+            }.start()
+        }
+    }
+
+    private fun showUpdate(message: String?) {
+        val version = UpdateCheck.currentVersion(this)
+        val pending = Prefs.availableUpdate(this).takeIf { it.isNotEmpty() && Updates.isNewer(version, it) }
+        findViewById<TextView>(R.id.setUpdateStatus).text = message
+            ?: if (pending != null) getString(R.string.update_found, pending.removePrefix("v")) else getString(R.string.update_none, version)
+        findViewById<Button>(R.id.setUpdateNow).text =
+            if (pending != null) getString(R.string.update_install, pending.removePrefix("v")) else getString(R.string.update_check_now)
     }
 
     override fun onResume() {
@@ -232,5 +280,7 @@ class SettingsActivity : BaseActivity() {
         private const val REQ_PHONE = 11
         private const val REQ_BACKUP = 12
         private const val REQ_RESTORE = 13
+        /** Opened from the "update available" notification: scroll to Updates. */
+        const val EXTRA_ABOUT = "about"
     }
 }

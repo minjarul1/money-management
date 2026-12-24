@@ -82,6 +82,10 @@ class SetupActivity : BaseActivity() {
         }
 
         findViewById<TextView>(R.id.setupAuthor).text = authorLine(this)
+        findViewById<android.widget.Switch>(R.id.setupUpdates).apply {
+            isChecked = Prefs.updateCheck(this@SetupActivity)
+            setOnCheckedChangeListener { _, on -> Prefs.setUpdateCheck(this@SetupActivity, on) }
+        }
     }
 
     override fun onResume() {
@@ -137,7 +141,7 @@ class SetupActivity : BaseActivity() {
 
     companion object {
         /** Raise when the privacy policy changes, so everyone is asked to agree again. */
-        const val POLICY_VERSION = 1
+        const val POLICY_VERSION = 2
         private const val REQ_ALL = 41
         private const val REQ_ONE = 42
         private const val EXTRA_SETTINGS = "from_settings"

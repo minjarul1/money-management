@@ -142,6 +142,25 @@ object Notifier {
         )
     }
 
+    /** "Update available: 0.13.0" with the first lines of the notes; opens Settings › About. */
+    fun updateAvailable(ctx: Context, version: String, notes: String) {
+        if (!canNotify(ctx)) return
+        createChannels(ctx)
+        val res = Lang.wrap(ctx)
+        val text = notes.lineSequence().map { it.trim().trimStart('#', '-', '*', ' ') }.filter { it.isNotBlank() }.take(3).joinToString("\n")
+        val pi = PendingIntent.getActivity(ctx, UPDATE_ID, Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_ABOUT, true), PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(ctx, CH_TXN)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setColor(ctx.getColor(R.color.brand))
+            .setContentTitle(res.getString(R.string.notif_update_title, version))
+            .setContentText(text.ifBlank { res.getString(R.string.notif_update_text) })
+            .setStyle(Notification.BigTextStyle().bigText(text.ifBlank { res.getString(R.string.notif_update_text) }))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        ctx.getSystemService(NotificationManager::class.java)?.notify(UPDATE_ID, n)
+    }
+
     /** Friday: "You have N sadaqah you intended to give". No amounts or names (it may show on the lock screen). */
     fun sadaqahIntention(ctx: Context, open: Int) {
         if (!canNotify(ctx)) return
@@ -234,6 +253,7 @@ object Notifier {
     private const val TRACK_ID_BASE = 20_000
     private const val DEBT_ID_BASE = 100_000
     private const val SADAQAH_ID = 901
+    private const val UPDATE_ID = 902
     private const val DAY = 86_400_000L
 
     fun info(ctx: Context, id: Int, title: String, text: String) {

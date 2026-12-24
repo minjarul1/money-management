@@ -87,6 +87,21 @@
                 android:minHeight="48dp"
                 android:text="@string/policy_agree" />
 
+            <Switch
+                android:id="@+id/setupUpdates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:minHeight="48dp"
+                android:text="@string/update_switch"
+                android:textColor="@color/text"
+                android:textSize="16sp" />
+            <TextView
+                style="@style/T.Meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/update_switch_help" />
+
             <TextView
                 android:id="@+id/setupAuthor"
                 style="@style/T.Meta"

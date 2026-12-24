@@ -519,7 +519,7 @@
     <string name="policy_short">Your money data stays on your phone. Please read the policy and agree to continue.</string>
     <string name="policy_read">Read the privacy policy</string>
     <string name="policy_agree">I have read and agree to the privacy policy</string>
-    <string name="policy_text">Money Manager is a free, open-source app for personal use.\n\nWhat it reads: SMS from bKash, Nagad, Rocket, banks and senders you choose to track; notifications from the bKash, CellFin, Nagad and Rocket apps (only if you turn on notification access); your SIM list (only to choose the reminder SIM); contacts you pick when adding a loan.\n\nWhat it stores: transactions, accounts, loans and reminder history, in the app\'s private storage on your phone. Other SMS and other apps\' notifications are not saved.\n\nWhat it sends: loan reminder SMS from your SIM, only to people you add, at most once a day per loan (SIM charges may apply). In Offline mode nothing else leaves your phone: no internet, no analytics, no ads, no tracking. In Online mode your data is synced only with the server you choose.\n\nBackups: only the backup file you save yourself. Phone cloud backup is turned off for this app.\n\nYour control: you can turn off any permission in Android settings, delete transactions and loans, or uninstall the app to remove all its data.\n\nThe app is provided as is, without warranty (MIT license). Check important numbers against your bank or wallet app.</string>
+    <string name="policy_text">Money Manager is a free, open-source app for personal use.\n\nWhat it reads: SMS from bKash, Nagad, Rocket, banks and senders you choose to track; notifications from the bKash, CellFin, Nagad and Rocket apps (only if you turn on notification access); your SIM list (only to choose the reminder SIM); contacts you pick when adding a loan.\n\nWhat it stores: transactions, accounts, loans (money you lent and money you borrowed), sadaqah records and reminder history, in the app\'s private storage on your phone. Other SMS and other apps\' notifications are not saved.\n\nWhat it sends: loan reminder SMS from your SIM, only to people you add, at most once a day per loan (SIM charges may apply). In Offline mode nothing else leaves your phone: no analytics, no ads, no tracking. The only internet use is the update check, if you leave it on: once a day the app asks GitHub whether a newer version exists, and downloads it only when you tap Install. Nothing about you is sent. In Online mode your data is synced only with the server you choose.\n\nBackups: only the backup file you save yourself, and the auto-backup file you choose (for example in Google Drive; the Drive app uploads it). Sadaqah records are never synced or auto-backed-up; they leave the phone only when you export them or save a backup file. Phone cloud backup is turned off for this app.\n\nYour control: you can turn off any permission in Android settings, delete transactions and loans, or uninstall the app to remove all its data.\n\nThe app is provided as is, without warranty (MIT license). Check important numbers against your bank or wallet app.</string>
 
     <!-- Money I borrowed (v0.13) -->
     <string name="seg_lent">I lent</string>
@@ -607,4 +607,22 @@
         <item>Sadaqah Jariyah</item>
         <item>Fitrah</item>
     </string-array>
+
+    <!-- Updates (v0.13) -->
+    <string name="sec_updates">Updates</string>
+    <string name="update_switch">Check for updates (contacts GitHub only)</string>
+    <string name="update_switch_help">Once a day the app asks GitHub whether a newer version exists. Nothing about you is sent. This is the only internet use in Offline mode.</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_install">Download and install %1$s</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_none">You have the newest version (%1$s).</string>
+    <string name="update_found">Version %1$s is available.</string>
+    <string name="update_failed">Could not reach GitHub. Check the internet and try again.</string>
+    <string name="update_need_permission">Allow \"Install unknown apps\" for Money Manager, then tap Install again.</string>
+    <string name="update_started">Downloaded and checked. Confirm the install on the next screen.</string>
+    <string name="update_no_checksum">This release has no checksum, so it was not installed. Download it from GitHub yourself.</string>
+    <string name="update_bad_checksum">The download did not match its checksum, so it was not installed.</string>
+    <string name="update_bad_signature">The download is not signed with this app\'s key, so it was not installed.</string>
+    <string name="notif_update_title">Update available: %1$s</string>
+    <string name="notif_update_text">Tap to see what\'s new and install.</string>
 </resources>

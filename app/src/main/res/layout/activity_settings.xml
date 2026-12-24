@@ -269,6 +269,29 @@
                 android:layout_marginTop="10dp"
                 android:text="@string/restore" />
 
+            <TextView style="@style/T.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="36dp" android:text="@string/sec_updates" android:textSize="18sp" />
+            <Switch
+                android:id="@+id/setUpdates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp"
+                android:text="@string/update_switch"
+                android:textColor="@color/text"
+                android:textSize="16sp" />
+            <TextView
+                android:id="@+id/setUpdateStatus"
+                style="@style/T.Meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" />
+            <Button
+                android:id="@+id/setUpdateNow"
+                style="@style/Btn.Ghost"
+                android:layout_width="match_parent"
+                android:layout_marginTop="10dp"
+                android:text="@string/update_check_now" />
+
             <TextView
                 android:id="@+id/setAbout"
                 style="@style/T.Meta"

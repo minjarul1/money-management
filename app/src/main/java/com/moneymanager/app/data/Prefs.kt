@@ -65,6 +65,17 @@ object Prefs {
     fun sadaqahRemindedDay(ctx: Context): Long? = sp(ctx).getLong("sadaqah_reminded_day", -1L).takeIf { it >= 0 }
     fun setSadaqahRemindedDay(ctx: Context, day: Long) = sp(ctx).edit().putLong("sadaqah_reminded_day", day).apply()
 
+    /** Update check (contacts GitHub only); on unless the person turns it off. */
+    fun updateCheck(ctx: Context): Boolean = sp(ctx).getBoolean("update_check", true)
+    fun setUpdateCheck(ctx: Context, on: Boolean) = sp(ctx).edit().putBoolean("update_check", on).apply()
+    fun lastUpdateCheck(ctx: Context): Long = sp(ctx).getLong("update_check_ts", 0L)
+    fun setLastUpdateCheck(ctx: Context, ts: Long) = sp(ctx).edit().putLong("update_check_ts", ts).apply()
+    /** Newest release tag seen that is newer than this app ("" = none). */
+    fun availableUpdate(ctx: Context): String = sp(ctx).getString("update_available", "") ?: ""
+    fun setAvailableUpdate(ctx: Context, tag: String) = sp(ctx).edit().putString("update_available", tag).apply()
+    fun notifiedVersion(ctx: Context): String = sp(ctx).getString("update_notified", "") ?: ""
+    fun setNotifiedVersion(ctx: Context, tag: String) = sp(ctx).edit().putString("update_notified", tag).apply()
+
     fun policyVersion(ctx: Context): Int = sp(ctx).getInt("policy_version", 0)
     fun setPolicyVersion(ctx: Context, v: Int) = sp(ctx).edit().putInt("policy_version", v).apply()
 

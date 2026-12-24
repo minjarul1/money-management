@@ -9,7 +9,12 @@ A lightweight Android app (personal use, sideloaded APK) that:
 2. Tracks money lent to people (loans) and repayments.
 3. Sends polite loan reminders by SMS from the SIM (and email via the mail app).
 One app, two modes (decided 2026-12-14, see roadmap), chosen on first run and in Settings:
-- **Offline** (default choice offered first): no account, and the app makes **no network connections**.
+- **Offline** (default choice offered first): no account, and the app makes **no network connections**
+  except the **update check** (decided 2026-12-24): while `Prefs.updateCheck` is on (asked in Setup,
+  default on; Settings › Updates), `online/UpdateCheck` asks `api.github.com` once a day for the latest
+  release and downloads its APK from GitHub only when the person taps Install (SHA-256 from the release
+  notes + same signing certificate checked before Android's installer opens). Nothing about the person
+  is sent. No other connection is allowed in Offline mode.
 - **Online**: sign in with an emailed (or optional SMS) one-time code and sync to a **self-hosted**
   server (`server/`), which also serves the web dashboard.
 Online code lives in `online/` (`Online.kt` = mode + gate + sync hooks, `Account`, `Api`, `Sync`,
@@ -52,6 +57,17 @@ Open source under the MIT license (`LICENSE`); hosting guide in `docs/HOSTING.md
 - Every new message format needs: a sample in `docs/sms-formats.md` + a test in `app/src/test/.../SmsParserTest.kt`.
 - Unrecognised money SMS go to the **Review** tab (`unknown_sms` table), never silently dropped.
 - De-duplicate by `(source, TrxID)` and by `sender|body`.
+
+## Borrowed money and sadaqah rules (v0.13)
+- `loans.kind` = `lent` or `borrowed`. **A borrowed debt never sends an SMS or email to the lender**:
+  SMS reminders go only through `LoanRules.smsTargets` (tested), borrowed rows are saved with
+  `reminders_on = 0`, and `ReminderEngine.sendSms` refuses them. Reminders about debts are
+  notifications to the person only (`Debts`, `Notifier.canPayBack/debtDue`), at most one per debt per day.
+- "Can pay back" counts only accounts with `for_debts = 1` (not hidden) minus `Prefs.debtCushion` (`DebtCheck`).
+- **Sadaqah is private:** the `sadaqah` table and its account transactions (category `sadaqah`) are never
+  synced, never auto-backed-up, never on the web dashboard (`Backup.exportJson(includePrivate = false)`).
+  It leaves the phone only via its CSV Export or the backup file the person saves.
+- Every release's notes must contain the line ``APK SHA-256: `<hash>` `` or the in-app update refuses to install.
 
 ## Reminder rules
 - At most **one reminder per loan per day**. Stop automatically when the loan is paid or reminders are off.

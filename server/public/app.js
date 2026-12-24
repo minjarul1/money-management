@@ -237,7 +237,10 @@ function countUp(el, to, format) {
 
 function render() {
   const txns = (data?.txns || []).slice().sort((a, b) => b.ts - a.ts);
-  const loans = data?.loans || [];
+  // Money lent and money borrowed (rows from older phones have no kind: lent).
+  const all = data?.loans || [];
+  const loans = all.filter((l) => (l.kind || 'lent') !== 'borrowed');
+  const owes = all.filter((l) => l.kind === 'borrowed');
   $('noData').hidden = Boolean(data);
 
   // This month
@@ -256,6 +259,13 @@ function render() {
   countUp($('loanOut'), owed, tkShort);
   $('loanCount').textContent = `${open.length} ${open.length === 1 ? 'person' : 'people'}`;
   $('loanLate').textContent = late ? `${late} late` : 'none late';
+  const owing = owes.filter((l) => l.amount - l.paid > 0.005);
+  $('oweCard').hidden = owes.length === 0;
+  $('oweSection').hidden = owes.length === 0;
+  countUp($('oweOut'), owing.reduce((s, l) => s + l.amount - l.paid, 0), tkShort);
+  $('oweCount').textContent = `${owing.length} ${owing.length === 1 ? 'person' : 'people'}`;
+  const oweLate = owing.filter((l) => l.due_day < today()).length;
+  $('oweLate').textContent = oweLate ? `${oweLate} late` : 'none late';
 
   // Account folders (from the phone's accounts; older phones without accounts: one per SMS sender)
   const groups = accountGroups(txns);
@@ -284,7 +294,8 @@ function render() {
   }
   setWalletHint();
   renderTxns();
-  renderLoans(loans);
+  renderLoans(loans, 'loans', false);
+  renderLoans(owes, 'owes', true);
 }
 
 function setWalletHint() {
@@ -345,14 +356,17 @@ function renderTxns() {
   if (list.length > shown) box.append(h('button', { class: 'more', type: 'button', onclick: () => { shown += 100; renderTxns(); } }, `Show more (${list.length - shown} left)`));
 }
 
-function renderLoans(loans) {
-  const box = $('loans'); box.replaceChildren();
+const NO_DUE_DAY = 2000000; // the phone's "No fixed date"
+
+function renderLoans(loans, boxId, borrowed) {
+  const box = $(boxId); box.replaceChildren();
   const sorted = loans.slice().sort((a, b) => ((a.amount - a.paid <= 0.005) - (b.amount - b.paid <= 0.005)) || a.due_day - b.due_day);
   for (const l of sorted) {
     const left = l.amount - l.paid;
     const paid = left <= 0.005;
     const diff = l.due_day - today();
-    const status = paid ? ['paid', 'Paid back'] : diff < 0 ? ['late', `${-diff} day${diff === -1 ? '' : 's'} late`] : diff === 0 ? ['today', 'Due today'] : ['', `Due in ${diff} day${diff === 1 ? '' : 's'}`];
+    const noDate = l.due_day === NO_DUE_DAY;
+    const status = paid ? ['paid', 'Paid back'] : noDate ? ['', 'No fixed date'] : diff < 0 ? ['late', `${-diff} day${diff === -1 ? '' : 's'} late`] : diff === 0 ? ['today', 'Due today'] : ['', `Due in ${diff} day${diff === 1 ? '' : 's'}`];
     const bar = h('div', { class: 'bar' }, h('i'));
     bar.firstChild.style.width = Math.min(100, (l.paid / l.amount) * 100) + '%';
     const av = h('div', { class: 'avatar' }, initials(l.name));
@@ -360,11 +374,11 @@ function renderLoans(loans) {
     box.append(h('div', { class: 'item' }, av,
       h('div', { class: 'main' },
         h('b', {}, l.name),
-        h('span', {}, `${tk(l.paid)} of ${tk(l.amount)} back · due ${dateOfDay(l.due_day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`),
+        h('span', {}, `${tk(l.paid)} of ${tk(l.amount)} ${borrowed ? 'paid back' : 'back'}` + (noDate ? '' : ` · due ${dateOfDay(l.due_day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`)),
         bar),
       h('div', { style: 'text-align:right' }, h('div', { class: 'amt' }, paid ? '' : tk(left)), h('span', { class: 'tag ' + status[0] }, status[1]))));
   }
-  if (!loans.length) box.append(h('p', { class: 'empty' }, 'No loans yet.'));
+  if (!loans.length) box.append(h('p', { class: 'empty' }, borrowed ? 'You owe nobody.' : 'No loans yet.'));
 }
 
 // ---------------------------------------------------------------- start

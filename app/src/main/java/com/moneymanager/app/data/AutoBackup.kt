@@ -57,7 +57,7 @@ object AutoBackup {
     private fun fingerprint(ctx: Context): String {
         val db = Db.get(ctx).readableDatabase
         val parts = listOf(
-            "SELECT count(*), max(id), total(amount) FROM txns WHERE category IS NOT 'sadaqah'",
+            "SELECT count(*), max(id), total(amount) FROM txns",
             "SELECT count(*), max(id), total(paid) FROM loans",
             "SELECT count(*), max(id), total(opening) FROM accounts",
             "SELECT count(*), max(id), 0 FROM repayments",

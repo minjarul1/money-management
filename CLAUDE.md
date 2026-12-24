@@ -64,8 +64,9 @@ Open source under the MIT license (`LICENSE`); hosting guide in `docs/HOSTING.md
   `reminders_on = 0`, and `ReminderEngine.sendSms` refuses them. Reminders about debts are
   notifications to the person only (`Debts`, `Notifier.canPayBack/debtDue`), at most one per debt per day.
 - "Can pay back" counts only accounts with `for_debts = 1` (not hidden) minus `Prefs.debtCushion` (`DebtCheck`).
-- **Sadaqah is private:** the `sadaqah` table and its account transactions (category `sadaqah`) are never
-  synced, never auto-backed-up, never on the web dashboard (`Backup.exportJson(includePrivate = false)`).
+- **Sadaqah is private:** the `sadaqah` table and the account transactions its entries made are never
+  synced, never auto-backed-up, never on the web dashboard (`Backup.exportJson(includePrivate = false)`,
+  `PrivateExport`: other transactions tagged "sadaqah" are sent as "other", and "→ sadaqah" rules stay home).
   It leaves the phone only via its CSV Export or the backup file the person saves.
 - Every release's notes must contain the line ``APK SHA-256: `<hash>` `` or the in-app update refuses to install.
 

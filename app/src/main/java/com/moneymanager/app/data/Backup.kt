@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import com.moneymanager.app.util.PrivateExport
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -33,11 +34,13 @@ object Backup {
     fun exportJson(ctx: Context, includePrivate: Boolean = true): String {
         val db = Db.get(ctx).readableDatabase
         val root = JSONObject().put("app", "money-manager").put("format", FORMAT).put("exported", System.currentTimeMillis())
+        // Transactions made by sadaqah entries stay private too (see PrivateExport).
+        val sadaqahTxns = if (includePrivate) emptySet() else db.rawQuery("SELECT txn_id FROM sadaqah WHERE txn_id IS NOT NULL", null)
+            .use { c -> buildSet { while (c.moveToNext()) add(c.getLong(0)) } }
         for (table in TABLES) {
             if (!includePrivate && table in PRIVATE) continue
-            // The account transaction of a sadaqah paid from an account stays private too.
-            val where = if (!includePrivate && table == "txns") "WHERE category IS NOT 'sadaqah'" else ""
-            root.put(table, dump(db, table, where))
+            val rows = dump(db, table)
+            root.put(table, if (includePrivate) rows else publicRows(table, rows, sadaqahTxns))
         }
         return root.toString()
     }
@@ -142,9 +145,26 @@ object Backup {
         return Result(newTxns, newLoans)
     }
 
-    private fun dump(db: SQLiteDatabase, table: String, where: String = ""): JSONArray {
+    /** Rows for sync / auto-backup: no sadaqah transactions, no "sadaqah" category name, no sadaqah rules. */
+    private fun publicRows(table: String, rows: JSONArray, sadaqahTxns: Set<Long>): JSONArray {
+        if (table != "txns" && table != "category_rules") return rows
+        val out = JSONArray()
+        for (i in 0 until rows.length()) {
+            val o = rows.getJSONObject(i)
+            if (table == "category_rules") {
+                if (PrivateExport.keepRule(o.optString("category"))) out.put(o)
+                continue
+            }
+            if (!PrivateExport.keepTxn(o.optLong("id"), sadaqahTxns)) continue
+            if (!o.isNull("category")) o.put("category", PrivateExport.publicCategory(o.optString("category")))
+            out.put(o)
+        }
+        return out
+    }
+
+    private fun dump(db: SQLiteDatabase, table: String): JSONArray {
         val arr = JSONArray()
-        db.rawQuery("SELECT * FROM $table $where", null).use { c ->
+        db.rawQuery("SELECT * FROM $table", null).use { c ->
             while (c.moveToNext()) {
                 val o = JSONObject()
                 for (i in 0 until c.columnCount) {

@@ -1,6 +1,26 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-24 (v0.13.0, built and signed, not yet installed or released):** four features, on branch
+  `v0.13-borrowed-sadaqah` (design: `docs/superpowers/specs/2026-12-24-borrowed-and-sadaqah-design.md`,
+  plan: `docs/superpowers/plans/2026-12-24-borrowed-sadaqah-updates-drive.md`). DB v6.
+  - **Money I borrowed** (`loans.kind`): Loans tab *I lent / I borrowed*; reminders to me only (notification
+    Paid / Later 3 days, pop-up on open, Money-tab banner, due-date notices, "count it as paying back?" when
+    I send money to the lender's number). "Can pay" = accounts with *Use for paying back debts* minus the
+    cushion (Settings › Money I borrowed). Never texts the lender (`LoanRules`, tested; saved reminders_on=0).
+  - **Sadaqah** (private screen from the Money tab): given / intended, 4 types, anonymous, reason/niyyah,
+    paid-from account, yearly total hidden until tapped, Friday intention reminder, CSV export. Never synced.
+  - **Update notice**: GitHub latest release once a day (switch in Setup and Settings › Updates, default
+    on); install checks the notes' `APK SHA-256` line and the signing certificate. Policy v2.
+  - **Auto-backup** to a chosen file (Google Drive via the file picker), no sadaqah, every 6 h after changes
+    and daily.
+  - **New signing key** from 0.13.0 (user's decision; the old keystore was not on the build PC), kept
+    outside the repo. Certificate SHA-256 `c662b797bc9dd78cda465eb46805932b61c72cb14e52d4b036bda00a09a859e9`.
+    Phones on 0.12.x must back up → uninstall → install 0.13.0 → restore. Build PC: JDK 21, Android SDK
+    and Gradle cache on a non-system drive (set `sdk.dir` and `GRADLE_USER_HOME`).
+  - **Next:** install on the phone and check each feature; merge, push, GitHub release with `APK SHA-256`
+    in the notes. Play Protect: register the app + new key in Google's Android developer verification
+    (Play Console) and/or submit the APK to Play Protect for review; adb install always works.
 - **2026-12-15 (v0.12.1, installed on the phone):** **payment-app notifications were not being read.** On the
   Infinix (XOS) phone notification access was "on" but the reader was not bound (not in dumpsys' *Live
   notification listeners*), so nothing arrived; it drops after every app update and XOS ignores
@@ -192,6 +212,12 @@
 - [x] Theme choice (light/dark), animations, new icon
 - [x] Edit hand-entered transactions, transaction time
 - [ ] Partial-day dedupe for bank SMS without TrxID
+
+## Phase 2.6 — v0.13.0
+- [x] Money I borrowed, reminders to me when chosen accounts can pay
+- [x] Sadaqah record (private, CSV export)
+- [x] Update notice + checked install from GitHub
+- [x] Auto-backup to a chosen file (Google Drive)
 
 ## Phase 3 — Email & web (INTERNET allowed in the *online* version only, decided 2026-12-13)
 - [ ] Automatic email reminders (Gmail API or SMTP)

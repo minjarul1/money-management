@@ -11,11 +11,19 @@ A small, private money manager for Bangladesh, as an Android app with an optiona
   CellFin, Upay, Tap…). *Find bank SMS* shows money messages the app isn't reading yet, so you can check
   them and track a sender, including banks that send from a phone number.
 - **Tracks money you lent** and who has paid back, with due dates and times.
+- **Tracks money you borrowed**, and reminds *you* (never the lender) when the accounts you choose can pay
+  it back: a notification with Paid / Later, a pop-up when you open the app, a banner on the Money tab and
+  reminders around the due date. Savings accounts can be left out, and you can keep an amount for yourself.
+- **Sadaqah, privately**: record sadaqah, zakat, sadaqah jariyah or fitrah you gave or intend to give, with
+  the reason and to whom (or anonymous). Never synced; export it as a CSV only when you want.
+- **Update notice**: the app checks GitHub once a day for a new version (you can turn this off) and installs
+  it after checking its checksum and signature.
+- **Auto-backup to Google Drive** (or any file you pick), without any Google library.
 - **Sends polite reminders by SMS** from your own SIM: before the due date, on the day, and (firmer but still
   polite) when someone is late, on a schedule you set for each person.
 - **Offline or Online, your choice.** Offline keeps everything on the phone with no account. Online lets you
   sign in with a code sent to your email, sync to **your own server**, and see everything in a web dashboard.
-- English and Bangla, light and dark theme, about 220 KB, no ads, no trackers, no third-party libraries.
+- English and Bangla, light and dark theme, about 350 KB, no ads, no trackers, no third-party libraries.
 
 ![Web dashboard](docs/screenshots/web-dashboard.png)
 
@@ -27,7 +35,7 @@ When the app first opens it asks how you want to use it. You can switch any time
 |---|---|---|
 | Account | None | Email code (phone code if the server has an SMS gateway) |
 | Where data lives | Only on the phone | On the phone, plus a synced copy on your server |
-| Internet | Never used | Only to talk to the server you chose |
+| Internet | Only the update check (GitHub), if left on | The server you chose, and the update check |
 | Web dashboard | – | Yes, at your server's address |
 | Backup | *Settings › Back up to a file* | Automatic sync, plus the file backup |
 

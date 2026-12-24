@@ -17,8 +17,8 @@ android {
         applicationId = "com.moneymanager.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "0.12.1"
+        versionCode = 18
+        versionName = "0.13.0"
         // Server pre-filled on the sign-in screen (Online mode): -PonlineServer=https://money.example.com
         resValue("string", "default_server", (project.findProperty("onlineServer") as String?) ?: "")
     }

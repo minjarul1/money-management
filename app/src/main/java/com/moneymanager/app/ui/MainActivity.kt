@@ -25,6 +25,7 @@ import com.moneymanager.app.online.Online
 import com.moneymanager.app.data.Db
 import com.moneymanager.app.data.Loan
 import com.moneymanager.app.data.Prefs
+import com.moneymanager.app.util.Debts
 import com.moneymanager.app.reminder.ReminderScheduler
 import com.moneymanager.app.sms.SmsSender
 import com.moneymanager.app.util.BalanceCheck
@@ -40,6 +41,10 @@ class MainActivity : BaseActivity() {
     private class NavItem(val root: View, val badge: TextView)
 
     private var tab = Tab.MONEY
+    /** Loans tab: money I lent or money I borrowed. */
+    private var loanKind = Loan.LENT
+    /** The "you can pay back" pop-up is shown at most once per app open. */
+    private var debtPopupShown = false
     private lateinit var db: Db
     private lateinit var list: ListView
     private lateinit var adapter: RowAdapter
@@ -80,11 +85,16 @@ class MainActivity : BaseActivity() {
             Motion.spin(fab)
             when (tab) {
                 Tab.MONEY -> Forms.newTxn(this, null) { refresh() }
-                Tab.LOANS -> Forms.loan(this, null) { id -> openLoan(id) }
+                Tab.LOANS -> Forms.loan(this, null, loanKind) { id -> openLoan(id) }
                 else -> Unit
             }
         }
         setupSend()
+        loanKind = savedInstanceState?.getString(STATE_LOAN_KIND) ?: intent.getStringExtra(EXTRA_LOAN_KIND) ?: Loan.LENT
+        Segs.fill(
+            findViewById(R.id.loanKind), listOf(getString(R.string.seg_lent), getString(R.string.seg_borrowed)),
+            if (loanKind == Loan.BORROWED) 1 else 0,
+        ) { i -> loanKind = if (i == 1) Loan.BORROWED else Loan.LENT; refresh(); Motion.stagger(list) }
 
         val navBar = findViewById<View>(R.id.nav)
         edgeToEdge(findViewById(R.id.root), findViewById(R.id.header), navBar) { imeOpen ->
@@ -107,6 +117,7 @@ class MainActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_TAB, tab.name)
+        outState.putString(STATE_LOAN_KIND, loanKind)
     }
 
     override fun onResume() {
@@ -115,6 +126,40 @@ class MainActivity : BaseActivity() {
         Online.onMainResume(this) { refresh() }
         catchUpSms()
         NotificationReader.rebind(this)
+        maybeDebtPopup()
+    }
+
+    /** On app open: "You can pay back Karim ৳5,000" for the first debt not yet noticed today. */
+    private fun maybeDebtPopup() {
+        if (debtPopupShown) return
+        val loan = Debts.affordable(this, fresh = true).firstOrNull() ?: return
+        debtPopupShown = true
+        db.markNoticed(loan.id, today())
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dlg_can_pay_title, loan.name))
+            .setMessage(getString(R.string.dlg_can_pay_text, loan.name, Ui.money(loan.remaining), Ui.money(Debts.available(this))))
+            .setPositiveButton(R.string.notif_paid) { _, _ ->
+                db.addRepayment(loan.id, loan.remaining, null)
+                toast(getString(R.string.repay_saved)); refresh()
+            }
+            .setNeutralButton(R.string.dlg_pay_part) { _, _ ->
+                Forms.amount(this, getString(R.string.debt_pay_title, loan.name), getString(R.string.repay_label), loan.remaining) { amt ->
+                    db.addRepayment(loan.id, amt.coerceAtMost(loan.remaining), null)
+                    toast(getString(R.string.repay_saved)); refresh()
+                }
+            }
+            .setNegativeButton(R.string.notif_later) { _, _ ->
+                db.setSnooze(loan.id, System.currentTimeMillis() + com.moneymanager.app.reminder.DebtActionReceiver.LATER_MS)
+            }
+            .show()
+    }
+
+    private fun openBorrowed() {
+        loanKind = Loan.BORROWED
+        Segs.fill(findViewById(R.id.loanKind), listOf(getString(R.string.seg_lent), getString(R.string.seg_borrowed)), 1) { i ->
+            loanKind = if (i == 1) Loan.BORROWED else Loan.LENT; refresh(); Motion.stagger(list)
+        }
+        show(Tab.LOANS)
     }
 
     /** Adds SMS the phone did not hand to the app while it was closed (see InboxImporter.catchUp). */
@@ -169,6 +214,7 @@ class MainActivity : BaseActivity() {
         }
         val isSend = t == Tab.SEND
         sendPanel.visibility = if (isSend) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.loanKind).visibility = if (t == Tab.LOANS) View.VISIBLE else View.GONE
         list.visibility = if (isSend) View.GONE else View.VISIBLE
         Motion.pop(fab, t == Tab.MONEY || t == Tab.LOANS)
         fab.contentDescription = getString(if (t == Tab.LOANS) R.string.add_loan_title else R.string.add_txn_title)
@@ -195,7 +241,7 @@ class MainActivity : BaseActivity() {
 
     private fun updateBadges() {
         val overdue = db.listLoans(Loan.LENT).count { Ui.loanState(it) == Ui.LoanState.OVERDUE }
-        setBadge(Tab.LOANS, overdue)
+        setBadge(Tab.LOANS, overdue + Debts.affordable(this, fresh = false).size)
         setBadge(Tab.REVIEW, db.countUnknown())
     }
 
@@ -257,6 +303,11 @@ class MainActivity : BaseActivity() {
         val rows = mutableListOf<Row>()
         val gaps = BalanceCheck.findGaps(db.balancePoints())
         if (gaps.isNotEmpty()) rows += Row.Notice(resources.getQuantityString(R.plurals.gaps_notice, gaps.size, gaps.size), gaps)
+        val canPay = Debts.affordable(this, fresh = false)
+        if (canPay.isNotEmpty()) rows += Row.Notice(
+            resources.getQuantityString(R.plurals.banner_can_pay, canPay.size, canPay.size, Ui.money(canPay.sumOf { it.remaining })),
+            emptyList(), info = true, action = ::openBorrowed,
+        )
         val byAccount = txns.groupBy { it.accountId }
         val summaries = db.accountSummaries()
         val wallets = summaries.map { s ->
@@ -290,13 +341,14 @@ class MainActivity : BaseActivity() {
     }
 
     private fun showLoans() {
-        val loans = db.listLoans()
+        val borrowed = loanKind == Loan.BORROWED
+        val loans = db.listLoans(loanKind)
         val open = loans.filterNot { it.isPaid }
         val overdue = open.count { Ui.loanState(it) == Ui.LoanState.OVERDUE }
         header(
-            getString(R.string.h_owed),
+            getString(if (borrowed) R.string.h_i_owe else R.string.h_owed),
             open.sumOf { it.remaining },
-            getString(R.string.h_open_loans, open.size),
+            getString(if (borrowed) R.string.h_open_debts else R.string.h_open_loans, open.size),
             if (overdue > 0) getString(R.string.h_overdue, overdue) else if (loans.isNotEmpty()) getString(R.string.h_none_overdue) else null,
         )
         val rows = mutableListOf<Row>()
@@ -305,9 +357,11 @@ class MainActivity : BaseActivity() {
             if (i == paidStart && i > 0) rows += Row.Day(getString(R.string.paid_back), "")
             rows += Row.LoanRow(l)
         }
-        setRows(rows, R.string.empty_loans_title, R.string.empty_loans_text, R.string.add_loan_title) {
-            Forms.loan(this, null) { id -> openLoan(id) }
-        }
+        setRows(
+            rows, if (borrowed) R.string.empty_debts_title else R.string.empty_loans_title,
+            if (borrowed) R.string.empty_debts_text else R.string.empty_loans_text,
+            if (borrowed) R.string.add_debt_title else R.string.add_loan_title,
+        ) { Forms.loan(this, null, loanKind) { id -> openLoan(id) } }
     }
 
     private fun showReview() {
@@ -384,7 +438,7 @@ class MainActivity : BaseActivity() {
             is Row.TxnRow -> Forms.txnDetail(this, row.txn, row.loanName) { refresh() }
             is Row.LoanRow -> openLoan(row.loan.id)
             is Row.UnknownRow -> reviewActions(row)
-            is Row.Notice -> if (row.info) SendersActivity.open(this) else showGaps(row.gaps)
+            is Row.Notice -> row.action?.invoke() ?: if (row.info) SendersActivity.open(this) else showGaps(row.gaps)
             else -> Unit
         }
     }
@@ -434,6 +488,9 @@ class MainActivity : BaseActivity() {
         private const val REQ_PERMS = 1
         private const val REQ_PHONE = 2
         private const val STATE_TAB = "tab"
+        private const val STATE_LOAN_KIND = "loan_kind"
+        /** Open the Loans tab on this kind (from a notice about money I borrowed). */
+        const val EXTRA_LOAN_KIND = "loan_kind"
     }
 }
 

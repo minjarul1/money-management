@@ -66,6 +66,8 @@ object AccountForms {
         val balance = view.findViewById<EditText>(R.id.accBalance)
         val source = view.findViewById<EditText>(R.id.accSource)
         val note = view.findViewById<EditText>(R.id.accNote)
+        val forDebts = view.findViewById<android.widget.Switch>(R.id.accForDebts)
+        forDebts.isChecked = existing?.forDebts ?: true
 
         Ui.spinner(kind, kindLabels(a), KINDS.indexOf(existing?.kind ?: "bkash").coerceAtLeast(0))
         if (existing != null) {
@@ -132,6 +134,7 @@ object AccountForms {
             } else {
                 db.updateAccount(existing.id, n, k, number.text.toString(), src, note.text.toString()); existing.id
             }
+            db.setAccountForDebts(id, forDebts.isChecked)
             dialog.dismiss()
             a.toast(a.getString(R.string.acc_saved, n))
             onSaved(id)

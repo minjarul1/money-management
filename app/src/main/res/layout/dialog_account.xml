@@ -73,6 +73,22 @@
             android:layout_marginTop="6dp"
             android:text="@string/acc_sms_sender_help" />
 
+        <Switch
+            android:id="@+id/accForDebts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:checked="true"
+            android:minHeight="48dp"
+            android:text="@string/acc_for_debts"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+        <TextView
+            style="@style/T.Meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/acc_for_debts_help" />
+
         <TextView style="@style/FieldLabel" android:text="@string/label_note" />
         <EditText
             android:id="@+id/accNote"

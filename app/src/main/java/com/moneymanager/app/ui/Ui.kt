@@ -90,6 +90,7 @@ object Ui {
 
     fun loanStatus(ctx: Context, l: Loan): String {
         val days = l.dueDay - today()
+        if (!l.isPaid && !l.hasDueDate) return ctx.getString(R.string.no_due_date)
         return when (loanState(l)) {
             LoanState.PAID -> ctx.getString(R.string.status_paid)
             LoanState.OVERDUE -> ctx.resources.getQuantityString(R.plurals.status_overdue, (-days).toInt(), -days)

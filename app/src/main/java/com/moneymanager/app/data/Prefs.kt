@@ -57,6 +57,10 @@ object Prefs {
         sp(ctx).edit().putInt("reminder_minutes", com.moneymanager.app.util.ReminderTime.clamp(minutes)).apply()
 
     /** The privacy-policy version the person agreed to (0 = not yet; see SetupActivity.POLICY_VERSION). */
+    /** Money I keep for myself before "you can pay back" is shown (taka). */
+    fun debtCushion(ctx: Context): Double = sp(ctx).getFloat("debt_cushion", 0f).toDouble()
+    fun setDebtCushion(ctx: Context, v: Double) = sp(ctx).edit().putFloat("debt_cushion", v.toFloat()).apply()
+
     fun policyVersion(ctx: Context): Int = sp(ctx).getInt("policy_version", 0)
     fun setPolicyVersion(ctx: Context, v: Int) = sp(ctx).edit().putInt("policy_version", v).apply()
 

@@ -12,6 +12,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import com.moneymanager.app.R
 import com.moneymanager.app.data.Loan
+import com.moneymanager.app.reminder.DebtActionReceiver
 import com.moneymanager.app.reminder.LoanActionReceiver
 import com.moneymanager.app.util.Lang
 
@@ -58,6 +59,87 @@ object Notifier {
             .addAction(Notification.Action.Builder(null as Icon?, res.getString(R.string.notif_repay_action), repay).build())
             .build()
         ctx.getSystemService(NotificationManager::class.java)?.notify(notifId, n)
+    }
+
+    // ---------- money I borrowed (notices to me only) ----------
+
+    private fun debtId(loan: Loan) = DEBT_ID_BASE + (loan.id % 100_000).toInt()
+
+    private fun openDebt(ctx: Context, loan: Loan) = PendingIntent.getActivity(
+        ctx, debtId(loan),
+        Intent(ctx, LoanActivity::class.java).putExtra(LoanActivity.EXTRA_ID, loan.id),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun debtAction(ctx: Context, loan: Loan, action: String, req: Int, amount: Double = 0.0, txnId: Long = -1) =
+        PendingIntent.getBroadcast(
+            ctx, req,
+            Intent(ctx, DebtActionReceiver::class.java).setAction(action)
+                .putExtra(DebtActionReceiver.EXTRA_LOAN, loan.id)
+                .putExtra(DebtActionReceiver.EXTRA_AMOUNT, amount)
+                .putExtra(DebtActionReceiver.EXTRA_TXN, txnId)
+                .putExtra(DebtActionReceiver.EXTRA_NOTIF, debtId(loan)),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    private fun postDebt(ctx: Context, loan: Loan, title: String, text: String, actions: List<Pair<String, PendingIntent>>) {
+        if (!canNotify(ctx)) return
+        createChannels(ctx)
+        val b = Notification.Builder(ctx, CH_TXN)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setColor(ctx.getColor(R.color.brand))
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(openDebt(ctx, loan))
+            .setAutoCancel(true)
+        for ((label, pi) in actions) b.addAction(Notification.Action.Builder(null as Icon?, label, pi).build())
+        ctx.getSystemService(NotificationManager::class.java)?.notify(debtId(loan), b.build())
+    }
+
+    /** "You can pay back Karim ৳5,000 now" with Paid / Later. */
+    fun canPayBack(ctx: Context, loan: Loan) {
+        val res = Lang.wrap(ctx)
+        postDebt(
+            ctx, loan, res.getString(R.string.notif_can_pay_title, loan.name, Ui.money(loan.remaining)),
+            res.getString(R.string.notif_can_pay_text),
+            listOf(
+                res.getString(R.string.notif_paid) to debtAction(ctx, loan, DebtActionReceiver.ACTION_PAID, debtId(loan) * 4, loan.remaining),
+                res.getString(R.string.notif_later) to debtAction(ctx, loan, DebtActionReceiver.ACTION_LATER, debtId(loan) * 4 + 1),
+            ),
+        )
+    }
+
+    /** Due-date reminder for a debt ([daysLeft] 0 = today, negative = late). */
+    fun debtDue(ctx: Context, loan: Loan, daysLeft: Long) {
+        val res = Lang.wrap(ctx)
+        val amount = Ui.money(loan.remaining)
+        val date = com.moneymanager.app.util.dayString(loan.dueDay)
+        val title = when {
+            daysLeft == 0L -> res.getString(R.string.notif_debt_due_today, loan.name, amount)
+            daysLeft > 0 -> res.getString(R.string.notif_debt_due_soon, loan.name, amount, date)
+            else -> res.getString(R.string.notif_debt_late, loan.name, amount, date)
+        }
+        postDebt(
+            ctx, loan, title, res.getString(R.string.notif_debt_text),
+            listOf(
+                res.getString(R.string.notif_paid) to debtAction(ctx, loan, DebtActionReceiver.ACTION_PAID, debtId(loan) * 4, loan.remaining),
+                res.getString(R.string.notif_later) to debtAction(ctx, loan, DebtActionReceiver.ACTION_LATER, debtId(loan) * 4 + 1),
+            ),
+        )
+    }
+
+    /** "Sent ৳2,000 to Karim: count it as paying back?" */
+    fun countAsPayback(ctx: Context, loan: Loan, amount: Double, txnId: Long) {
+        val res = Lang.wrap(ctx)
+        postDebt(
+            ctx, loan, res.getString(R.string.notif_count_payback_title, Ui.money(amount), loan.name),
+            res.getString(R.string.notif_count_payback_text, Ui.money(loan.remaining)),
+            listOf(
+                res.getString(R.string.notif_count_action) to
+                    debtAction(ctx, loan, DebtActionReceiver.ACTION_PAID, debtId(loan) * 4 + 2, amount.coerceAtMost(loan.remaining), txnId),
+            ),
+        )
     }
 
     /** "Islami Bank SMS from +8801… isn't read yet" with a Track button. Once per sender. */
@@ -131,6 +213,7 @@ object Notifier {
 
     const val BACKGROUND_ID = 900
     private const val TRACK_ID_BASE = 20_000
+    private const val DEBT_ID_BASE = 100_000
     private const val DAY = 86_400_000L
 
     fun info(ctx: Context, id: Int, title: String, text: String) {

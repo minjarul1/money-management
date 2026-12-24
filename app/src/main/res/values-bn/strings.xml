@@ -497,4 +497,51 @@
     <string name="policy_read">গোপনীয়তা নীতি পড়ুন</string>
     <string name="policy_agree">আমি গোপনীয়তা নীতি পড়েছি এবং সম্মত</string>
     <string name="policy_text">Money Manager ব্যক্তিগত ব্যবহারের জন্য একটি ফ্রি, ওপেন-সোর্স অ্যাপ।\n\nযা পড়ে: বিকাশ, নগদ, রকেট, ব্যাংক ও আপনার বেছে নেওয়া প্রেরকের SMS; বিকাশ, সেলফিন, নগদ ও রকেট অ্যাপের নোটিফিকেশন (শুধু নোটিফিকেশন অ্যাক্সেস চালু করলে); আপনার সিমের তালিকা (শুধু রিমাইন্ডারের সিম বাছতে); ধার যোগ করার সময় আপনি যে কন্টাক্ট বেছে নেন।\n\nযা সংরক্ষণ করে: লেনদেন, অ্যাকাউন্ট, ধার ও রিমাইন্ডারের ইতিহাস, আপনার ফোনে অ্যাপের নিজস্ব জায়গায়। অন্য SMS ও অন্য অ্যাপের নোটিফিকেশন সংরক্ষণ করা হয় না।\n\nযা পাঠায়: আপনার সিম থেকে ধারের রিমাইন্ডার SMS, শুধু আপনার যোগ করা মানুষদের, প্রতি ধারে দিনে সর্বোচ্চ একবার (সিমের চার্জ লাগতে পারে)। অফলাইন মোডে আর কিছুই ফোনের বাইরে যায় না: ইন্টারনেট, অ্যানালিটিক্স, বিজ্ঞাপন বা ট্র্যাকিং নেই। অনলাইন মোডে ডেটা শুধু আপনার বেছে নেওয়া সার্ভারের সাথে সিঙ্ক হয়।\n\nব্যাকআপ: শুধু আপনার নিজে সংরক্ষণ করা ব্যাকআপ ফাইল। এই অ্যাপের জন্য ফোনের ক্লাউড ব্যাকআপ বন্ধ।\n\nআপনার নিয়ন্ত্রণ: Android সেটিংস থেকে যেকোনো অনুমতি বন্ধ করতে, লেনদেন ও ধার মুছতে, অথবা অ্যাপ আনইনস্টল করে সব ডেটা মুছতে পারেন।\n\nঅ্যাপটি যেমন আছে তেমনভাবে দেওয়া, কোনো ওয়ারেন্টি ছাড়া (MIT লাইসেন্স)। গুরুত্বপূর্ণ হিসাব আপনার ব্যাংক বা ওয়ালেট অ্যাপের সাথে মিলিয়ে নিন।</string>
+
+    <!-- আমার নেওয়া ধার (v0.13) -->
+    <string name="seg_lent">আমি ধার দিয়েছি</string>
+    <string name="seg_borrowed">আমি ধার নিয়েছি</string>
+    <string name="h_i_owe">আপনার দেনা</string>
+    <string name="h_open_debts">বাকি দেনা: %1$d</string>
+    <string name="empty_debts_title">আপনার কোনো দেনা নেই</string>
+    <string name="empty_debts_text">ধার নিলে এখানে যোগ করুন। বাছাই করা অ্যাকাউন্টে ফেরত দেওয়ার মতো টাকা হলে অ্যাপ আপনাকে মনে করিয়ে দেবে, তাঁকে কখনো নয়।</string>
+    <string name="add_debt_title">আমার নেওয়া ধার</string>
+    <string name="edit_debt_title">দেনা বদলান</string>
+    <string name="label_lender">কার কাছ থেকে ধার নিয়েছেন?</string>
+    <string name="no_due_date">নির্দিষ্ট তারিখ নেই</string>
+    <string name="debt_left_label">ফেরত দেওয়া বাকি</string>
+    <string name="debt_paid_label">ফেরত দেওয়া হয়েছে</string>
+    <string name="debt_pay_back">আমি ফেরত দিয়েছি</string>
+    <string name="debt_pay_title">%1$s-কে ফেরত</string>
+    <string name="debt_send_money">টাকা পাঠান</string>
+    <string name="debt_call">কল করুন</string>
+    <string name="debt_remind_me">আমাকে মনে করিয়ে দিন</string>
+    <string name="debt_help_on">বাছাই করা অ্যাকাউন্টে ফেরত দেওয়ার মতো টাকা হলে এবং দেওয়ার তারিখের আশেপাশে আপনাকে মনে করানো হবে। অ্যাপ কখনো %1$s-কে SMS পাঠায় না।</string>
+    <string name="debt_help_off">এই দেনার জন্য আপনাকে মনে করানো বন্ধ।</string>
+    <string name="ev_borrowed">ধার নিয়েছেন</string>
+    <string name="ev_paid_back">ফেরত দিয়েছেন</string>
+    <string name="no_bkash_app">বিকাশ অ্যাপ পাওয়া যায়নি, ডায়ালার খুলছে</string>
+    <string name="notif_can_pay_title">এখন %1$s-কে %2$s ফেরত দিতে পারেন</string>
+    <string name="notif_can_pay_text">বাছাই করা অ্যাকাউন্টে যথেষ্ট টাকা আছে। খুলতে চাপুন।</string>
+    <string name="notif_paid">দিয়েছি</string>
+    <string name="notif_later">পরে</string>
+    <string name="notif_debt_due_today">আজ দেওয়ার দিন: %1$s %2$s</string>
+    <string name="notif_debt_due_soon">%3$s তারিখে দিতে হবে: %1$s %2$s</string>
+    <string name="notif_debt_late">দেরি হয়েছে: %1$s %2$s (তারিখ ছিল %3$s)</string>
+    <string name="notif_debt_text">দেনা দেখতে চাপুন।</string>
+    <string name="notif_count_payback_title">%2$s-কে %1$s পাঠিয়েছেন</string>
+    <string name="notif_count_payback_text">এটা কি ফেরত হিসেবে ধরবেন? বাকি %1$s।</string>
+    <string name="notif_count_action">ফেরত ধরুন</string>
+    <string name="dlg_can_pay_title">%1$s-কে ফেরত দিতে পারেন</string>
+    <string name="dlg_can_pay_text">আপনি %1$s-কে %2$s দেন, আর বাছাই করা অ্যাকাউন্টে %3$s খালি আছে।</string>
+    <string name="dlg_pay_part">কিছু অংশ</string>
+    <plurals name="banner_can_pay">
+        <item quantity="one">আপনি %1$dটি দেনা (%2$s) ফেরত দিতে পারেন। দেখতে চাপুন।</item>
+        <item quantity="other">আপনি %1$dটি দেনা (%2$s) ফেরত দিতে পারেন। দেখতে চাপুন।</item>
+    </plurals>
+    <string name="acc_for_debts">দেনা ফেরতের জন্য ব্যবহার করুন</string>
+    <string name="acc_for_debts_help">যে সঞ্চয়ে হাত দিতে চান না, তার জন্য বন্ধ রাখুন।</string>
+    <string name="sec_debts">আমার নেওয়া ধার</string>
+    <string name="label_cushion">নিজের জন্য রাখুন (৳)</string>
+    <string name="cushion_help">ফেরত দেওয়ার পরও বাছাই করা অ্যাকাউন্টে এতটুকু থাকলে তবেই জানানো হবে।</string>
 </resources>

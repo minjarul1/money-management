@@ -12,7 +12,7 @@
         android:paddingEnd="24dp"
         android:paddingBottom="8dp">
 
-        <TextView style="@style/FieldLabel" android:layout_marginTop="4dp" android:text="@string/label_who" />
+        <TextView android:id="@+id/loanWhoLabel" style="@style/FieldLabel" android:layout_marginTop="4dp" android:text="@string/label_who" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -77,6 +77,15 @@
                 android:gravity="center_vertical" />
         </LinearLayout>
 
+        <CheckBox
+            android:id="@+id/loanNoDue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/no_due_date"
+            android:textColor="@color/text"
+            android:visibility="gone" />
+
         <TextView style="@style/FieldLabel" android:text="@string/label_phone" />
 
         <EditText
@@ -86,7 +95,7 @@
             android:importantForAutofill="no"
             android:inputType="phone" />
 
-        <TextView style="@style/FieldLabel" android:text="@string/label_email" />
+        <TextView android:id="@+id/loanEmailLabel" style="@style/FieldLabel" android:text="@string/label_email" />
 
         <EditText
             android:id="@+id/loanEmail"

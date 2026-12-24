@@ -4,6 +4,8 @@ import android.content.Context
 import com.moneymanager.app.data.Db
 import com.moneymanager.app.data.Loan
 import com.moneymanager.app.ui.Notifier
+import com.moneymanager.app.util.Debts
+import com.moneymanager.app.util.LoanRules
 
 /**
  * One entry point for every SMS, and for payment-app notifications ([fromApp], see [NotificationReader]):
@@ -49,8 +51,19 @@ object SmsIngest {
         if (id < 0) return false
 
         val from = parsed.counterparty
-        if (notify && parsed.type.direction > 0 && from != null) {
-            db.findOpenLoanByPhone(from, Loan.LENT)?.let { loan -> Notifier.repaymentSuggestion(ctx, loan, parsed.amount, id) }
+        if (notify && parsed.type.direction > 0) {
+            // Money came from a borrower: offer "mark repayment" (lent only, see LoanRules).
+            if (from != null) LoanRules.incomingMatch(db.listLoans(Loan.LENT), from)?.let { loan ->
+                Notifier.repaymentSuggestion(ctx, loan, parsed.amount, id)
+            }
+            // More money in the chosen accounts: maybe a debt can be paid back now.
+            Debts.notifyAffordable(ctx)
+        }
+        if (notify && parsed.type.direction < 0 && from != null) {
+            // Money sent to someone I owe: offer to count it as paying back.
+            LoanRules.outgoingMatch(db.listLoans(Loan.BORROWED), from)?.let { loan ->
+                Notifier.countAsPayback(ctx, loan, parsed.amount, id)
+            }
         }
         return true
     }

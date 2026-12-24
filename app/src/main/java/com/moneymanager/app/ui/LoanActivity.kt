@@ -39,8 +39,9 @@ class LoanActivity : BaseActivity() {
         findViewById<ImageButton>(R.id.back).setOnClickListener { finish() }
         findViewById<ImageButton>(R.id.edit).setOnClickListener { Forms.loan(this, loan) { bind() } }
         findViewById<Button>(R.id.repay).setOnClickListener { repay() }
-        findViewById<Button>(R.id.remindSms).setOnClickListener { smsReminder() }
-        findViewById<Button>(R.id.remindEmail).setOnClickListener { emailReminder() }
+        // For money I borrowed these two become "Send money" and "Call": nothing is ever sent to a lender.
+        findViewById<Button>(R.id.remindSms).setOnClickListener { if (loan.isBorrowed) sendMoney() else smsReminder() }
+        findViewById<Button>(R.id.remindEmail).setOnClickListener { if (loan.isBorrowed) call() else emailReminder() }
         findViewById<Button>(R.id.changePlan).setOnClickListener { Forms.plan(this, loan) { bind() } }
         findViewById<Button>(R.id.delete).setOnClickListener {
             confirm(getString(R.string.confirm_delete_loan, loan.name), getString(R.string.delete)) {
@@ -49,7 +50,13 @@ class LoanActivity : BaseActivity() {
             }
         }
         findViewById<Switch>(R.id.autoSwitch).setOnCheckedChangeListener { _, on ->
-            if (on != loan.remindersOn) {
+            if (loan.isBorrowed) {
+                if (on != loan.selfRemind) {
+                    db.setSelfRemind(loan.id, on)
+                    com.moneymanager.app.reminder.ReminderScheduler.schedule(this)
+                    bind()
+                }
+            } else if (on != loan.remindersOn) {
                 db.setReminders(loan.id, on)
                 com.moneymanager.app.reminder.ReminderScheduler.schedule(this)
                 bind()
@@ -66,7 +73,12 @@ class LoanActivity : BaseActivity() {
         loan = db.getLoan(loanId) ?: run { finish(); return }
         val l = loan
         findViewById<TextView>(R.id.loanName).text = l.name
-        findViewById<TextView>(R.id.loanLabel).text = getString(if (l.isPaid) R.string.loan_paid_label else R.string.loan_left_label)
+        findViewById<TextView>(R.id.loanLabel).text = getString(when {
+            l.isBorrowed && l.isPaid -> R.string.debt_paid_label
+            l.isBorrowed -> R.string.debt_left_label
+            l.isPaid -> R.string.loan_paid_label
+            else -> R.string.loan_left_label
+        })
 
         val progress = if (l.amount <= 0) 0 else ((l.paid / l.amount) * 1000).toInt().coerceIn(0, 1000)
         val bar = findViewById<ProgressBar>(R.id.loanProgress)
@@ -77,7 +89,7 @@ class LoanActivity : BaseActivity() {
         findViewById<TextView>(R.id.loanPaid).text =
             getString(R.string.loan_paid_of, Ui.money(l.paid), Ui.money(l.amount))
         findViewById<TextView>(R.id.loanStatus).apply {
-            text = Ui.loanStatus(this@LoanActivity, l) + if (!l.isPaid && Ui.loanState(l) != Ui.LoanState.DUE_TODAY) "  ${Prefs.dueText(l.dueDay, l.dueMinutes)}" else ""
+            text = Ui.loanStatus(this@LoanActivity, l) + if (!l.isPaid && l.hasDueDate && Ui.loanState(l) != Ui.LoanState.DUE_TODAY) "  ${Prefs.dueText(l.dueDay, l.dueMinutes)}" else ""
             val (bg, fg) = when (Ui.loanState(l)) {
                 Ui.LoanState.PAID -> R.color.in_tint to R.color.money_in
                 Ui.LoanState.OVERDUE -> R.color.danger_tint to R.color.money_out
@@ -94,7 +106,7 @@ class LoanActivity : BaseActivity() {
         findViewById<Button>(R.id.remindEmail).alpha = if (!l.isPaid && l.email.isNotBlank()) 1f else 0.45f
 
         val sw = findViewById<Switch>(R.id.autoSwitch)
-        sw.isChecked = l.remindersOn
+        if (!l.isBorrowed) sw.isChecked = l.remindersOn // borrowed: set in bindBorrowed (the listener would save it)
         sw.isEnabled = !l.isPaid && l.phone.isNotBlank()
         findViewById<TextView>(R.id.autoHelp).text = when {
             l.isPaid -> getString(R.string.auto_help_paid)
@@ -105,6 +117,8 @@ class LoanActivity : BaseActivity() {
         }
         findViewById<Button>(R.id.changePlan).visibility = if (!l.isPaid && l.phone.isNotBlank()) View.VISIBLE else View.GONE
 
+        if (l.isBorrowed) bindBorrowed(l)
+
         findViewById<TextView>(R.id.contact).text = buildString {
             append(getString(R.string.contact_phone, l.phone.ifBlank { "–" }))
             if (l.email.isNotBlank()) append('\n').append(getString(R.string.contact_email, l.email))
@@ -113,14 +127,49 @@ class LoanActivity : BaseActivity() {
         bindHistory(l)
     }
 
+    /** Money I borrowed: my own actions and reminders to me only. */
+    private fun bindBorrowed(l: Loan) {
+        findViewById<Button>(R.id.repay).setText(R.string.debt_pay_back)
+        val hasPhone = !l.isPaid && l.phone.isNotBlank()
+        findViewById<Button>(R.id.remindSms).apply { setText(R.string.debt_send_money); isEnabled = !l.isPaid; alpha = if (!l.isPaid) 1f else 0.45f }
+        findViewById<Button>(R.id.remindEmail).apply { setText(R.string.debt_call); isEnabled = hasPhone; alpha = if (hasPhone) 1f else 0.45f }
+        val sw = findViewById<Switch>(R.id.autoSwitch)
+        sw.setText(R.string.debt_remind_me)
+        sw.isChecked = l.selfRemind
+        sw.isEnabled = !l.isPaid
+        findViewById<TextView>(R.id.autoHelp).text = when {
+            l.isPaid -> getString(R.string.auto_help_paid)
+            !l.selfRemind -> getString(R.string.debt_help_off)
+            else -> getString(R.string.debt_help_on, l.name) +
+                if (l.hasDueDate) "\n" + Ui.planSummary(this, l.plan, l.dueDay, l.dueMinutes) else ""
+        }
+        findViewById<Button>(R.id.changePlan).visibility = if (!l.isPaid && l.selfRemind && l.hasDueDate) View.VISIBLE else View.GONE
+    }
+
+    /** Opens the bKash app (if installed) or the dialer with the lender's number. */
+    private fun sendMoney() {
+        val bkash = packageManager.getLaunchIntentForPackage("com.bKash.customerapp")
+        if (bkash != null) { startActivity(bkash); return }
+        toast(getString(R.string.no_bkash_app))
+        call()
+    }
+
+    private fun call() {
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + loan.phone)))
+        } catch (e: ActivityNotFoundException) {
+            toast(getString(R.string.sms_failed))
+        }
+    }
+
     private class Event(val ts: Long, val title: String, val sub: String, val amount: String?, val dot: Int, val amountColor: Int, val detail: String?)
 
     private fun bindHistory(l: Loan) {
         val events = mutableListOf<Event>()
-        events += Event(l.createdTs, getString(R.string.ev_lent), timeString(l.createdTs), Ui.money(l.amount), R.color.text_soft, R.color.text, null)
+        events += Event(l.createdTs, getString(if (l.isBorrowed) R.string.ev_borrowed else R.string.ev_lent), timeString(l.createdTs), Ui.money(l.amount), R.color.text_soft, R.color.text, null)
         for (r in db.listRepayments(l.id)) {
             events += Event(
-                r.ts, getString(R.string.ev_repaid),
+                r.ts, getString(if (l.isBorrowed) R.string.ev_paid_back else R.string.ev_repaid),
                 timeString(r.ts) + ", " + getString(if (r.fromSms) R.string.ev_from_sms else R.string.ev_by_hand),
                 "+" + Ui.money(r.amount), R.color.money_in, R.color.money_in, null,
             )
@@ -162,7 +211,8 @@ class LoanActivity : BaseActivity() {
     }
 
     private fun repay() {
-        Forms.amount(this, getString(R.string.repay_title, loan.name), getString(R.string.repay_label), loan.remaining) { amt ->
+        val title = getString(if (loan.isBorrowed) R.string.debt_pay_title else R.string.repay_title, loan.name)
+        Forms.amount(this, title, getString(R.string.repay_label), loan.remaining) { amt ->
             db.addRepayment(loan.id, amt, null)
             toast(getString(R.string.repay_saved))
             bind()

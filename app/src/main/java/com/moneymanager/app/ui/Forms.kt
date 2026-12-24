@@ -37,8 +37,10 @@ object Forms {
 
     // ---------- loan: add or edit ----------
 
-    fun loan(a: BaseActivity, existing: Loan?, onSaved: (Long) -> Unit) {
+    /** Add or edit money lent or ([kind] = borrowed) money I borrowed. */
+    fun loan(a: BaseActivity, existing: Loan?, kind: String = existing?.kind ?: Loan.LENT, onSaved: (Long) -> Unit) {
         val db = Db.get(a)
+        val borrowed = kind == Loan.BORROWED
         val view = a.layoutInflater.inflate(R.layout.dialog_loan, null)
         val name = view.findViewById<EditText>(R.id.loanName)
         val phone = view.findViewById<EditText>(R.id.loanPhone)
@@ -48,9 +50,21 @@ object Forms {
         val dueTime = view.findViewById<TextView>(R.id.loanDueTime)
         val note = view.findViewById<EditText>(R.id.loanNote)
 
-        var dueDay = existing?.dueDay ?: (today() + 30)
+        var dueDay = existing?.dueDay?.takeIf { it != Loan.NO_DUE_DAY } ?: (today() + 30)
         due.text = dayString(dueDay)
         due.setOnClickListener { pickDay(a, dueDay) { dueDay = it; due.text = dayString(it) } }
+        // Borrowed: the lender, no email, and "No fixed date" is allowed.
+        val noDue = view.findViewById<android.widget.CheckBox>(R.id.loanNoDue)
+        if (borrowed) {
+            view.findViewById<TextView>(R.id.loanWhoLabel).setText(R.string.label_lender)
+            view.findViewById<View>(R.id.loanEmailLabel).visibility = View.GONE
+            email.visibility = View.GONE
+            noDue.visibility = View.VISIBLE
+            noDue.isChecked = existing?.hasDueDate == false
+            fun showNoDue() { val on = !noDue.isChecked; due.isEnabled = on; dueTime.isEnabled = on; due.alpha = if (on) 1f else 0.45f; dueTime.alpha = due.alpha }
+            showNoDue()
+            noDue.setOnCheckedChangeListener { _, _ -> showNoDue() }
+        }
         var dueMinutes: Int? = existing?.dueMinutes
         fun showDueTime() { dueTime.text = dueMinutes?.let { ReminderTime.label(it) } ?: a.getString(R.string.any_time) }
         showDueTime()
@@ -71,7 +85,12 @@ object Forms {
         }
 
         val dialog = AlertDialog.Builder(a)
-            .setTitle(if (existing == null) R.string.add_loan_title else R.string.edit_loan_title)
+            .setTitle(when {
+                borrowed && existing == null -> R.string.add_debt_title
+                borrowed -> R.string.edit_debt_title
+                existing == null -> R.string.add_loan_title
+                else -> R.string.edit_loan_title
+            })
             .setView(view)
             .setPositiveButton(R.string.save, null)
             .setNegativeButton(R.string.cancel, null)
@@ -87,8 +106,10 @@ object Forms {
                     val p = phone.text.toString().trim().let { if (it.isEmpty()) "" else SmsParser.normalizePhone(it) }
                     val e = email.text.toString().trim()
                     val nt = note.text.toString().trim()
-                    val id = if (existing == null) db.addLoan(n, p, e, amt, dueDay, dueMinutes, nt)
-                    else existing.id.also { db.updateLoan(it, n, p, e, amt, dueDay, dueMinutes, nt) }
+                    val day = if (borrowed && noDue.isChecked) Loan.NO_DUE_DAY else dueDay
+                    val mins = if (borrowed && noDue.isChecked) null else dueMinutes
+                    val id = if (existing == null) db.addLoan(n, p, e, amt, day, mins, nt, kind)
+                    else existing.id.also { db.updateLoan(it, n, p, e, amt, day, mins, nt) }
                     com.moneymanager.app.reminder.ReminderScheduler.schedule(a)
                     dialog.dismiss()
                     onSaved(id)
@@ -120,7 +141,7 @@ object Forms {
         fun refresh() {
             val m = minutes ?: com.moneymanager.app.data.Prefs.reminderMinutes(a)
             time.text = ReminderTime.label(m) + if (minutes == null) "  " + a.getString(R.string.plan_time_default_tag) else ""
-            message.visibility = if (custom) View.VISIBLE else View.GONE
+            message.visibility = if (custom && !loan.isBorrowed) View.VISIBLE else View.GONE
             help.text = a.getString(if (custom) R.string.plan_custom_help else R.string.plan_default_help)
             summary.text = Ui.planSummary(a, com.moneymanager.app.data.ReminderPlan(minutes, before, every, max), loan.dueDay, loan.dueMinutes)
         }
@@ -143,6 +164,10 @@ object Forms {
         Segs.fill(view.findViewById(R.id.planMax),
             listOf(a.getString(R.string.plan_until_paid), "3", "5", "10"),
             MAX.indexOf(max).coerceAtLeast(0)) { max = MAX[it]; refresh() }
+        if (loan.isBorrowed) {
+            custom = false
+            for (id in listOf(R.id.planMsgLabel, R.id.planMsgMode, R.id.planMessage, R.id.planHelp)) view.findViewById<View>(id).visibility = View.GONE
+        }
         Segs.fill(view.findViewById(R.id.planMsgMode),
             listOf(a.getString(R.string.plan_msg_default), a.getString(R.string.plan_msg_custom)),
             if (custom) 1 else 0) { custom = it == 1; refresh() }

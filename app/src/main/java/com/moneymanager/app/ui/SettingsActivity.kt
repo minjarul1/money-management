@@ -31,6 +31,7 @@ class SettingsActivity : BaseActivity() {
 
     private lateinit var name: EditText
     private lateinit var bkash: EditText
+    private lateinit var cushion: EditText
     private lateinit var template: EditText
     private lateinit var preview: TextView
     private lateinit var lateTemplate: EditText
@@ -79,6 +80,9 @@ class SettingsActivity : BaseActivity() {
 
         name = findViewById<EditText>(R.id.setName).apply { setText(Prefs.myName(this@SettingsActivity)) }
         bkash = findViewById<EditText>(R.id.setBkash).apply { setText(Prefs.myBkash(this@SettingsActivity)) }
+        cushion = findViewById<EditText>(R.id.setCushion).apply {
+            Prefs.debtCushion(this@SettingsActivity).takeIf { it > 0 }?.let { setText(it.toBigDecimal().stripTrailingZeros().toPlainString()) }
+        }
         template = findViewById<EditText>(R.id.setTemplate).apply { setText(Prefs.template(this@SettingsActivity)) }
         preview = findViewById(R.id.setPreview)
         lateTemplate = findViewById<EditText>(R.id.setLateTemplate).apply { setText(Prefs.lateTemplate(this@SettingsActivity)) }
@@ -145,6 +149,7 @@ class SettingsActivity : BaseActivity() {
         if (!::name.isInitialized) return
         Prefs.save(this, name.text.toString(), bkash.text.toString(), template.text.toString())
         Prefs.saveLateTemplate(this, lateTemplate.text.toString())
+        Prefs.setDebtCushion(this, Ui.parseAmount(cushion.text) ?: 0.0)
     }
 
     private fun updatePreview() {

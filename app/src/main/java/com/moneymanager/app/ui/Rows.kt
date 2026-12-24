@@ -25,7 +25,8 @@ sealed class Row(val type: Int) {
     class LoanRow(val loan: Loan) : Row(2)
     class UnknownRow(val sms: UnknownSms) : Row(3)
     /** A tappable notice. [info] = a helpful hint (violet) rather than a warning. */
-    class Notice(val text: String, val gaps: List<BalanceGap>, val info: Boolean = false) : Row(4)
+    /** A tappable notice; [action] (if set) runs on tap instead of the default for its kind. */
+    class Notice(val text: String, val gaps: List<BalanceGap>, val info: Boolean = false, val action: (() -> Unit)? = null) : Row(4)
     class Spending(val data: List<Pair<String, Double>>) : Row(5)
     class Wallets(val wallets: List<Wallet>, val selected: Long?, val total: Double) : Row(6)
 }

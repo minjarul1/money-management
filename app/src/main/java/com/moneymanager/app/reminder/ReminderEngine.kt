@@ -8,6 +8,7 @@ import com.moneymanager.app.data.Prefs
 import com.moneymanager.app.data.ReminderPlan
 import com.moneymanager.app.sms.SmsSender
 import com.moneymanager.app.ui.Notifier
+import com.moneymanager.app.util.Debts
 import com.moneymanager.app.util.Lang
 import com.moneymanager.app.util.LoanRules
 import com.moneymanager.app.util.ReminderTime
@@ -77,10 +78,32 @@ object ReminderEngine {
             val res = Lang.wrap(ctx)
             Notifier.info(ctx, 2001, res.getString(R.string.notif_reminders_sent, sentTo.size), sentTo.joinToString(", "))
         }
+        remindMeAboutDebts(ctx, ignoreTime)
         return sentTo.size
     }
 
+    /**
+     * Money I borrowed: a notification to me (never an SMS to the lender) on the plan's days around the
+     * due date, then "you can pay back" for debts the chosen accounts can pay. One notice per debt per day.
+     */
+    private fun remindMeAboutDebts(ctx: Context, ignoreTime: Boolean) {
+        val db = Db.get(ctx)
+        val day = today()
+        val now = LocalTime.now().let { it.hour * 60 + it.minute }
+        for (loan in selfReminded(db.listLoans(Loan.BORROWED))) {
+            if (!ignoreTime && now < remindMinutes(ctx, loan)) continue
+            if (!shouldRemind(day, loan.dueDay, loan.lastNoticeDay, loan.plan, loan.overdueSent)) continue
+            Notifier.debtDue(ctx, loan, loan.dueDay - day)
+            db.markNoticed(loan.id, day)
+            if (loan.dueDay < day) db.countLateReminder(loan.id)
+        }
+        Debts.notifyAffordable(ctx)
+    }
+
+    /** Open borrowed debts with "remind me" on and a due date. */
+    private fun selfReminded(loans: List<Loan>) = loans.filter { it.isBorrowed && it.selfRemind && !it.isPaid && it.hasDueDate }
+
     /** Reminder times (minutes) of loans that may still get reminders, for the scheduler. */
     fun activeTimes(ctx: Context): List<Int> =
-        LoanRules.smsTargets(Db.get(ctx).listLoans()).map { remindMinutes(ctx, it) }
+        Db.get(ctx).listLoans().let { all -> (LoanRules.smsTargets(all) + selfReminded(all)).map { remindMinutes(ctx, it) } }
 }

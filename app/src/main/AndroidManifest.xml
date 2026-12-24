@@ -83,6 +83,7 @@
 
         <receiver android:name=".reminder.ReminderReceiver" android:exported="false" />
         <receiver android:name=".reminder.LoanActionReceiver" android:exported="false" />
+        <receiver android:name=".reminder.DebtActionReceiver" android:exported="false" />
         <receiver android:name=".sms.SmsStatusReceiver" android:exported="false" />
         <receiver android:name=".sms.SenderActionReceiver" android:exported="false" />
     </application>

@@ -30,10 +30,10 @@ object Sync {
                 val got = Api.call(server, "GET", "/api/data", token = token)
                 val version = got.getInt("version")
                 if (!got.isNull("data")) {
-                    val r = Backup.importJson(app, got.getJSONObject("data").toString())
+                    val r = Backup.importJson(app, got.getJSONObject("data").toString(), includePrivate = false)
                     added = Backup.Result(added.txns + r.txns, added.loans + r.loans)
                 }
-                val mine = JSONObject(Backup.exportJson(app))
+                val mine = JSONObject(Backup.exportJson(app, includePrivate = false))
                 try {
                     val put = Api.call(server, "PUT", "/api/data", JSONObject().put("base", version).put("data", mine), token)
                     Account.synced(app, put.getInt("version"))

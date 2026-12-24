@@ -60,9 +60,53 @@ data class Loan(
     val overdueSent: Int = 0,
     /** Custom reminder text for this person; blank = use the messages from Settings. */
     val message: String = "",
+    /** [LENT] = money owed to me (reminders by SMS to the person); [BORROWED] = money I owe (reminders to me only). */
+    val kind: String = LENT,
+    /** Borrowed only: remind me (notifications) about this debt. */
+    val selfRemind: Boolean = true,
+    /** Borrowed only: "Later" was tapped; no "you can pay back" notice before this time (epoch ms). */
+    val snoozeUntil: Long? = null,
+    /** Borrowed only: the day the last notice to me was shown. */
+    val lastNoticeDay: Long? = null,
 ) {
     val remaining: Double get() = (amount - paid).coerceAtLeast(0.0)
     val isPaid: Boolean get() = remaining < 0.01
+    val isBorrowed: Boolean get() = kind == BORROWED
+    val hasDueDate: Boolean get() = dueDay != NO_DUE_DAY
+
+    companion object {
+        const val LENT = "lent"
+        const val BORROWED = "borrowed"
+        /** Due day stored for "No fixed date" (an epoch day far in the future, so sorting puts it last). */
+        const val NO_DUE_DAY = 2_000_000L
+    }
+}
+
+/**
+ * Sadaqah given or intended. Private: never synced, never on the web dashboard (see Backup).
+ * [kind]: sadaqah, zakat, jariyah, fitrah. [status]: intended or given. [txnId]: the manual
+ * transaction made when it was paid from an account.
+ */
+data class Sadaqah(
+    val id: Long,
+    val amount: Double,
+    val kind: String,
+    val recipient: String,
+    val reason: String,
+    val status: String,
+    val intendedTs: Long,
+    val givenTs: Long?,
+    val accountId: Long?,
+    val txnId: Long?,
+    val createdTs: Long,
+) {
+    val isGiven: Boolean get() = status == GIVEN
+
+    companion object {
+        const val INTENDED = "intended"
+        const val GIVEN = "given"
+        val KINDS = listOf("sadaqah", "zakat", "jariyah", "fitrah")
+    }
 }
 
 /**
@@ -94,6 +138,8 @@ data class Account(
     val note: String,
     val hidden: Boolean,
     val createdTs: Long,
+    /** Counts toward "can I pay back what I borrowed" (off for savings). */
+    val forDebts: Boolean = true,
 )
 
 /** An account with its figures: balance now, and money in/out this month. */
@@ -210,6 +256,23 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
             db.execSQL(
                 """CREATE TABLE trusted_senders(
                     sender_key TEXT PRIMARY KEY, sender TEXT NOT NULL, name TEXT NOT NULL, created_ts INTEGER NOT NULL)"""
+            )
+        }
+        if (oldVersion < 6) {
+            // Money I borrowed (same table as lent, kind = 'borrowed'), accounts that count for paying it
+            // back, and the private sadaqah record. Existing loans stay 'lent'.
+            db.execSQL("ALTER TABLE loans ADD COLUMN kind TEXT NOT NULL DEFAULT 'lent'")
+            db.execSQL("ALTER TABLE loans ADD COLUMN self_remind INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("ALTER TABLE loans ADD COLUMN snooze_until INTEGER")
+            db.execSQL("ALTER TABLE loans ADD COLUMN last_notice_day INTEGER")
+            db.execSQL("ALTER TABLE accounts ADD COLUMN for_debts INTEGER NOT NULL DEFAULT 1")
+            db.execSQL(
+                """CREATE TABLE sadaqah(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    amount REAL NOT NULL, kind TEXT NOT NULL DEFAULT 'sadaqah',
+                    recipient TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'given', intended_ts INTEGER NOT NULL, given_ts INTEGER,
+                    account_id INTEGER, txn_id INTEGER, created_ts INTEGER NOT NULL)"""
             )
         }
     }
@@ -397,6 +460,10 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         }, "id = ?", arrayOf(id.toString()))
     }
 
+    fun setAccountForDebts(id: Long, on: Boolean) {
+        writableDatabase.execSQL("UPDATE accounts SET for_debts = ? WHERE id = ?", arrayOf<Any>(if (on) 1 else 0, id))
+    }
+
     fun setAccountHidden(id: Long, hidden: Boolean) {
         writableDatabase.execSQL("UPDATE accounts SET hidden = ? WHERE id = ?", arrayOf<Any>(if (hidden) 1 else 0, id))
     }
@@ -543,13 +610,33 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
 
     // ---------- loans ----------
 
-    fun addLoan(name: String, phone: String, email: String, amount: Double, dueDay: Long, dueMinutes: Int?, note: String): Long {
+    /**
+     * A borrowed debt is saved with reminders_on = 0: SMS reminders are only for money lent, and an older
+     * app version that syncs this row then still never texts the lender.
+     */
+    fun addLoan(name: String, phone: String, email: String, amount: Double, dueDay: Long, dueMinutes: Int?, note: String,
+        kind: String = Loan.LENT,
+    ): Long {
         val v = ContentValues().apply {
             put("name", name); put("phone", phone); put("email", email); put("amount", amount)
             put("due_day", dueDay); put("due_minutes", dueMinutes); put("note", note)
             put("created_ts", System.currentTimeMillis())
+            put("kind", kind)
+            if (kind == Loan.BORROWED) put("reminders_on", 0)
         }
         return writableDatabase.insert("loans", null, v)
+    }
+
+    fun setSnooze(loanId: Long, untilTs: Long) {
+        writableDatabase.execSQL("UPDATE loans SET snooze_until = ? WHERE id = ?", arrayOf<Any>(untilTs, loanId))
+    }
+
+    fun markNoticed(loanId: Long, day: Long) {
+        writableDatabase.execSQL("UPDATE loans SET last_notice_day = ? WHERE id = ?", arrayOf<Any>(day, loanId))
+    }
+
+    fun setSelfRemind(loanId: Long, on: Boolean) {
+        writableDatabase.execSQL("UPDATE loans SET self_remind = ? WHERE id = ?", arrayOf<Any>(if (on) 1 else 0, loanId))
     }
 
     /** A new due date restarts the late-reminder count. */
@@ -579,16 +666,18 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         readableDatabase.rawQuery("SELECT * FROM loans WHERE id = ?", arrayOf(id.toString()))
             .use { c -> if (c.moveToFirst()) c.toLoan() else null }
 
-    /** Open loans first (earliest due first), then paid ones. */
-    fun listLoans(): List<Loan> =
+    /** Open loans first (earliest due first), then paid ones. [kind] null = lent and borrowed. */
+    fun listLoans(kind: String? = null): List<Loan> =
         readableDatabase.rawQuery(
-            "SELECT * FROM loans ORDER BY (paid >= amount - 0.005), due_day", null
+            "SELECT * FROM loans ${if (kind == null) "" else "WHERE kind = ?"} ORDER BY (paid >= amount - 0.005), due_day",
+            if (kind == null) null else arrayOf(kind),
         ).use { c -> buildList { while (c.moveToNext()) add(c.toLoan()) } }
 
-    fun findOpenLoanByPhone(phone: String): Loan? =
+    /** The open loan of [kind] with this phone number, earliest due first. */
+    fun findOpenLoanByPhone(phone: String, kind: String = Loan.LENT): Loan? =
         readableDatabase.rawQuery(
-            "SELECT * FROM loans WHERE phone = ? AND paid < amount - 0.005 ORDER BY due_day LIMIT 1",
-            arrayOf(phone),
+            "SELECT * FROM loans WHERE phone = ? AND kind = ? AND paid < amount - 0.005 ORDER BY due_day LIMIT 1",
+            arrayOf(phone, kind),
         ).use { c -> if (c.moveToFirst()) c.toLoan() else null }
 
     /** Records a repayment. Returns false if this transaction was already used for a repayment. */
@@ -644,6 +733,86 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         }
     }
 
+    // ---------- sadaqah (private) ----------
+
+    fun addSadaqah(amount: Double, kind: String, recipient: String, reason: String, status: String, ts: Long, accountId: Long?): Long {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val v = ContentValues().apply {
+                put("amount", amount); put("kind", kind); put("recipient", recipient.trim()); put("reason", reason.trim())
+                put("status", status); put("intended_ts", ts); put("created_ts", System.currentTimeMillis())
+                if (status == Sadaqah.GIVEN) { put("given_ts", ts); put("account_id", accountId) }
+            }
+            val id = db.insert("sadaqah", null, v)
+            if (status == Sadaqah.GIVEN && accountId != null) linkSadaqahTxn(id, amount, ts, accountId)
+            db.setTransactionSuccessful()
+            return id
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Edits an entry; its account transaction (if any) is replaced to match. */
+    fun updateSadaqah(id: Long, amount: Double, kind: String, recipient: String, reason: String, status: String, ts: Long, accountId: Long?) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            dropSadaqahTxn(id)
+            val v = ContentValues().apply {
+                put("amount", amount); put("kind", kind); put("recipient", recipient.trim()); put("reason", reason.trim())
+                put("status", status)
+                if (status == Sadaqah.GIVEN) { put("given_ts", ts); put("account_id", accountId) }
+                else { put("intended_ts", ts); putNull("given_ts"); putNull("account_id") }
+            }
+            db.update("sadaqah", v, "id = ?", arrayOf(id.toString()))
+            if (status == Sadaqah.GIVEN && accountId != null) linkSadaqahTxn(id, amount, ts, accountId)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun markSadaqahGiven(id: Long, ts: Long, accountId: Long?) {
+        val s = getSadaqah(id) ?: return
+        updateSadaqah(id, s.amount, s.kind, s.recipient, s.reason, Sadaqah.GIVEN, ts, accountId)
+    }
+
+    fun deleteSadaqah(id: Long) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            dropSadaqahTxn(id)
+            db.delete("sadaqah", "id = ?", arrayOf(id.toString()))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun getSadaqah(id: Long): Sadaqah? =
+        readableDatabase.rawQuery("SELECT * FROM sadaqah WHERE id = ?", arrayOf(id.toString()))
+            .use { c -> if (c.moveToFirst()) c.toSadaqah() else null }
+
+    /** Intended first (oldest first), then given (newest first). */
+    fun listSadaqah(): List<Sadaqah> =
+        readableDatabase.rawQuery(
+            "SELECT * FROM sadaqah ORDER BY (status = 'given'), CASE WHEN status = 'given' THEN -given_ts ELSE intended_ts END", null,
+        ).use { c -> buildList { while (c.moveToNext()) add(c.toSadaqah()) } }
+
+    /** The account's balance drops; the transaction only says "sadaqah" (no name, no reason). */
+    private fun linkSadaqahTxn(sadaqahId: Long, amount: Double, ts: Long, accountId: Long) {
+        val source = getAccount(accountId)?.source ?: return
+        val txn = insertManualTxn(source, TxnType.PAYMENT, amount, null, "", "sadaqah", ts, accountId = accountId)
+        writableDatabase.execSQL("UPDATE sadaqah SET txn_id = ? WHERE id = ?", arrayOf<Any>(txn, sadaqahId))
+    }
+
+    private fun dropSadaqahTxn(sadaqahId: Long) {
+        val txn = getSadaqah(sadaqahId)?.txnId ?: return
+        writableDatabase.delete("txns", "id = ? AND sender = ?", arrayOf(txn.toString(), MANUAL_SENDER))
+        writableDatabase.execSQL("UPDATE sadaqah SET txn_id = NULL WHERE id = ?", arrayOf<Any>(sadaqahId))
+    }
+
     // ---------- reminder log ----------
 
     /** Writes a reminder_log row and returns its id (used to record sent/delivered status later). */
@@ -690,7 +859,13 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
     private fun Cursor.toAccount() = Account(
         id = long("id"), name = str("name"), kind = str("kind"), number = str("number"), source = str("source"),
         opening = dbl("opening"), openingTs = long("opening_ts"), note = str("note"),
-        hidden = int("hidden") == 1, createdTs = long("created_ts"),
+        hidden = int("hidden") == 1, createdTs = long("created_ts"), forDebts = int("for_debts") == 1,
+    )
+
+    private fun Cursor.toSadaqah() = Sadaqah(
+        id = long("id"), amount = dbl("amount"), kind = str("kind"), recipient = str("recipient"), reason = str("reason"),
+        status = str("status"), intendedTs = long("intended_ts"), givenTs = optLong("given_ts"),
+        accountId = optLong("account_id"), txnId = optLong("txn_id"), createdTs = long("created_ts"),
     )
 
     private fun Cursor.toLoan() = Loan(
@@ -705,6 +880,10 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
         ),
         overdueSent = int("overdue_sent"),
         message = str("message"),
+        kind = str("kind").ifBlank { Loan.LENT },
+        selfRemind = int("self_remind") == 1,
+        snoozeUntil = optLong("snooze_until"),
+        lastNoticeDay = optLong("last_notice_day"),
     )
 
     private fun Cursor.col(n: String) = getColumnIndexOrThrow(n)
@@ -717,7 +896,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "money.db", n
     private fun Cursor.optDbl(n: String): Double? = col(n).let { if (isNull(it)) null else getDouble(it) }
 
     companion object {
-        private const val VERSION = 5
+        private const val VERSION = 6
         const val MANUAL_SENDER = "manual"
 
         const val STATUS_SENDING = "sending"

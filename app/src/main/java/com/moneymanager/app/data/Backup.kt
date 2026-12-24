@@ -13,7 +13,9 @@ import org.json.JSONObject
  */
 object Backup {
     private const val FORMAT = 1
-    private val TABLES = listOf("accounts", "txns", "loans", "repayments", "reminder_log", "unknown_sms", "category_rules", "trusted_senders")
+    private val TABLES = listOf("accounts", "txns", "loans", "repayments", "reminder_log", "unknown_sms", "category_rules", "trusted_senders", "sadaqah")
+    /** Private tables: only in the file the person saves, never synced or auto-backed-up. */
+    private val PRIVATE = setOf("sadaqah")
 
     data class Result(val txns: Int, val loans: Int)
 
@@ -24,11 +26,19 @@ object Backup {
             ?: error("Cannot write the file")
     }
 
-    /** Everything as one JSON document (also what Online mode uploads). Background thread. */
-    fun exportJson(ctx: Context): String {
+    /**
+     * Everything as one JSON document. Online sync and auto-backup pass [includePrivate] = false, so
+     * sadaqah never leaves the phone except in the backup file the person saves. Background thread.
+     */
+    fun exportJson(ctx: Context, includePrivate: Boolean = true): String {
         val db = Db.get(ctx).readableDatabase
         val root = JSONObject().put("app", "money-manager").put("format", FORMAT).put("exported", System.currentTimeMillis())
-        for (table in TABLES) root.put(table, dump(db, table))
+        for (table in TABLES) {
+            if (!includePrivate && table in PRIVATE) continue
+            // The account transaction of a sadaqah paid from an account stays private too.
+            val where = if (!includePrivate && table == "txns") "WHERE category IS NOT 'sadaqah'" else ""
+            root.put(table, dump(db, table, where))
+        }
         return root.toString()
     }
 
@@ -39,9 +49,12 @@ object Backup {
         return importJson(ctx, text)
     }
 
-    /** Merges a backup (or the synced copy from the server) into this phone. Nothing is removed. */
+    /**
+     * Merges a backup (or the synced copy from the server, with [includePrivate] = false) into this phone.
+     * Nothing is removed.
+     */
     @Synchronized
-    fun importJson(ctx: Context, text: String): Result {
+    fun importJson(ctx: Context, text: String, includePrivate: Boolean = true): Result {
         val root = JSONObject(text)
         require(root.optString("app") == "money-manager") { "Not a Money Manager backup" }
 
@@ -109,6 +122,18 @@ object Backup {
             root.optJSONArray("category_rules")?.forEachObject { o ->
                 db.insertWithOnConflict("category_rules", null, values(o, skip = emptySet(), cols.getValue("category_rules")), SQLiteDatabase.CONFLICT_IGNORE)
             }
+            // Sadaqah: the same amount and creation time is the same entry.
+            if (includePrivate) root.optJSONArray("sadaqah")?.forEachObject { o ->
+                val exists = db.rawQuery(
+                    "SELECT 1 FROM sadaqah WHERE amount = ? AND created_ts = ?",
+                    arrayOf(o.optDouble("amount").toString(), o.optLong("created_ts").toString()),
+                ).use { it.moveToFirst() }
+                if (exists) return@forEachObject
+                val v = values(o, skip = setOf("id", "account_id", "txn_id"), cols.getValue("sadaqah"))
+                if (!o.isNull("account_id")) accountIds[o.optLong("account_id")]?.let { v.put("account_id", it) }
+                if (!o.isNull("txn_id")) txnIds[o.optLong("txn_id")]?.let { v.put("txn_id", it) }
+                db.insert("sadaqah", null, v)
+            }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -117,9 +142,9 @@ object Backup {
         return Result(newTxns, newLoans)
     }
 
-    private fun dump(db: SQLiteDatabase, table: String): JSONArray {
+    private fun dump(db: SQLiteDatabase, table: String, where: String = ""): JSONArray {
         val arr = JSONArray()
-        db.rawQuery("SELECT * FROM $table", null).use { c ->
+        db.rawQuery("SELECT * FROM $table $where", null).use { c ->
             while (c.moveToNext()) {
                 val o = JSONObject()
                 for (i in 0 until c.columnCount) {

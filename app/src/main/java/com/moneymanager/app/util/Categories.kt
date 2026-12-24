@@ -9,7 +9,7 @@ import com.moneymanager.app.sms.TxnType
 object Categories {
     val KEYS = listOf(
         "food", "shopping", "bills", "recharge", "transport", "family",
-        "salary", "loan", "cash", "transfer", "health", "education", "other",
+        "salary", "loan", "cash", "transfer", "health", "education", "sadaqah", "other",
     )
 
     /** Best guess from the transaction type and the SMS text, used until the person picks one. */

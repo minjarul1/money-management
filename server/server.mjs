@@ -300,6 +300,8 @@ const routes = {
     if (!body.data || body.data.app !== 'money-manager') throw new HttpError(400, 'bad_data');
     const cur = db.prepare('SELECT version FROM snapshots WHERE user_id = ?').get(user.id)?.version || 0;
     if (Number(body.base) !== cur) throw new HttpError(409, 'out_of_date', { version: cur });
+    const old = db.prepare('SELECT data FROM snapshots WHERE user_id = ?').get(user.id);
+    if (old) keepLoanKinds(JSON.parse(old.data), body.data);
     const t = now();
     db.prepare('INSERT OR REPLACE INTO snapshots(user_id, version, updated, data) VALUES (?, ?, ?, ?)')
       .run(user.id, cur + 1, t, JSON.stringify(body.data));
@@ -384,4 +386,19 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   for (const u of lan) console.log(`  your network:  ${u}   <- put this in the phone app`);
   console.log(`  data:          ${config.dataDir}`);
   console.log(`  login codes:   email ${config.smtp ? 'by ' + config.smtp.host : 'shown here (no SMTP set)'}; phone ${config.smsUrl ? 'by SMS gateway' : phoneEnabled() ? 'shown here' : 'off'}`);
+}
+
+/**
+ * An app older than 0.13 has no loans.kind and uploads borrowed debts without it, which would turn
+ * them into money lent (and a newer phone could then text the lender). Rows without a kind keep the
+ * kind the server already had for the same loan (same name, amount and creation time).
+ */
+export function keepLoanKinds(prev, next) {
+  const kinds = new Map();
+  for (const l of prev?.loans || []) if (l.kind) kinds.set(`${l.name}|${l.amount}|${l.created_ts}`, l.kind);
+  for (const l of next?.loans || []) {
+    if (l.kind) continue;
+    const k = kinds.get(`${l.name}|${l.amount}|${l.created_ts}`);
+    if (k) l.kind = k;
+  }
 }

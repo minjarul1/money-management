@@ -103,3 +103,17 @@ test('dashboard files are served and paths cannot escape', async () => {
   const esc = await fetch(base + '/..%2f..%2fserver.mjs');
   assert.ok(esc.status === 403 || !(await esc.text()).includes('DatabaseSync'));
 });
+
+test('an upload from an older app without kind keeps a borrowed debt borrowed', async () => {
+  const token = await signIn({ email: 'mixed@example.com' });
+  const debt = { id: 1, name: 'Karim', amount: 500, created_ts: 1700000000000, paid: 0, due_day: 20000 };
+  const newer = { app: 'money-manager', format: 1, txns: [], loans: [{ ...debt, kind: 'borrowed' }, { ...debt, id: 2, name: 'Rahim', kind: 'lent' }] };
+  assert.equal((await call('PUT', '/api/data', { base: 0, data: newer }, token)).status, 200);
+  // v0.12 has no kind column: its upload has the same rows without it.
+  const older = { app: 'money-manager', format: 1, txns: [], loans: [{ ...debt, paid: 100 }, { ...debt, id: 2, name: 'Rahim' }] };
+  assert.equal((await call('PUT', '/api/data', { base: 1, data: older }, token)).status, 200);
+  const got = (await call('GET', '/api/data', null, token)).body.data.loans;
+  assert.equal(got.find((l) => l.name === 'Karim').kind, 'borrowed');
+  assert.equal(got.find((l) => l.name === 'Karim').paid, 100);
+  assert.equal(got.find((l) => l.name === 'Rahim').kind, 'lent');
+});

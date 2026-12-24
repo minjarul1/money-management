@@ -9,6 +9,7 @@ import com.moneymanager.app.data.ReminderPlan
 import com.moneymanager.app.sms.SmsSender
 import com.moneymanager.app.ui.Notifier
 import com.moneymanager.app.util.Lang
+import com.moneymanager.app.util.LoanRules
 import com.moneymanager.app.util.ReminderTime
 import com.moneymanager.app.util.today
 import java.time.LocalTime
@@ -44,6 +45,7 @@ object ReminderEngine {
 
     /** Sends one reminder SMS for [loan] and logs it (status is updated when the phone reports back). */
     fun sendSms(ctx: Context, loan: Loan, text: String): Boolean {
+        if (loan.isBorrowed) return false // never text a lender from the app
         val db = Db.get(ctx)
         val logId = db.logReminder(loan.id, "sms", Db.STATUS_SENDING, text)
         val ok = SmsSender.send(ctx, loan.phone, text, logId)
@@ -65,8 +67,8 @@ object ReminderEngine {
         val day = today()
         val now = LocalTime.now().let { it.hour * 60 + it.minute }
         val sentTo = mutableListOf<String>()
-        for (loan in db.listLoans()) {
-            if (!loan.remindersOn || loan.phone.isBlank() || loan.isPaid) continue
+        // Only money lent: a borrowed debt never texts the lender (LoanRules, tested).
+        for (loan in LoanRules.smsTargets(db.listLoans())) {
             if (!ignoreTime && now < remindMinutes(ctx, loan)) continue
             if (!shouldRemind(day, loan.dueDay, loan.lastReminderDay, loan.plan, loan.overdueSent)) continue
             if (sendSms(ctx, loan, Prefs.reminderText(ctx, loan))) sentTo += loan.name
@@ -80,5 +82,5 @@ object ReminderEngine {
 
     /** Reminder times (minutes) of loans that may still get reminders, for the scheduler. */
     fun activeTimes(ctx: Context): List<Int> =
-        Db.get(ctx).listLoans().filter { it.remindersOn && !it.isPaid && it.phone.isNotBlank() }.map { remindMinutes(ctx, it) }
+        LoanRules.smsTargets(Db.get(ctx).listLoans()).map { remindMinutes(ctx, it) }
 }

@@ -23,6 +23,7 @@ import com.moneymanager.app.sms.InboxImporter
 import com.moneymanager.app.sms.NotificationReader
 import com.moneymanager.app.online.Online
 import com.moneymanager.app.data.Db
+import com.moneymanager.app.data.Loan
 import com.moneymanager.app.data.Prefs
 import com.moneymanager.app.reminder.ReminderScheduler
 import com.moneymanager.app.sms.SmsSender
@@ -193,7 +194,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun updateBadges() {
-        val overdue = db.listLoans().count { Ui.loanState(it) == Ui.LoanState.OVERDUE }
+        val overdue = db.listLoans(Loan.LENT).count { Ui.loanState(it) == Ui.LoanState.OVERDUE }
         setBadge(Tab.LOANS, overdue)
         setBadge(Tab.REVIEW, db.countUnknown())
     }

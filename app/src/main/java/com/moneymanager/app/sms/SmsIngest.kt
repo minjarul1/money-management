@@ -2,6 +2,7 @@ package com.moneymanager.app.sms
 
 import android.content.Context
 import com.moneymanager.app.data.Db
+import com.moneymanager.app.data.Loan
 import com.moneymanager.app.ui.Notifier
 
 /**
@@ -49,7 +50,7 @@ object SmsIngest {
 
         val from = parsed.counterparty
         if (notify && parsed.type.direction > 0 && from != null) {
-            db.findOpenLoanByPhone(from)?.let { loan -> Notifier.repaymentSuggestion(ctx, loan, parsed.amount, id) }
+            db.findOpenLoanByPhone(from, Loan.LENT)?.let { loan -> Notifier.repaymentSuggestion(ctx, loan, parsed.amount, id) }
         }
         return true
     }

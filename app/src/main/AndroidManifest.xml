@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Only to list SIM cards so you can choose which SIM sends reminders (asked in Settings). -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Asked only if the phone blocks reading the contact you picked (some ColorOS phones do). -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- The update check installs a newer release from GitHub after checking its checksum and signature. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

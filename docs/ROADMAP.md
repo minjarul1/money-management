@@ -1,6 +1,12 @@
 # Roadmap
 
 ## Where we left off
+- **2026-12-31 (v0.13.1, installed on the phone, released on GitHub with the signed APK):** **picked contact
+  was not filled in.** On an OPPO A5s (ColorOS 5.2.1, Android 8.1) the system refused to let the app read the
+  contact that was picked (`CheckPermission: Permission Denial: can't read contacts`). Fix in
+  `BaseActivity.pickContact`: only when that read fails, ask for READ_CONTACTS and read the same contact again.
+  Policy v3. Confirmed working on that phone.
+  **Next:** the feature checks listed under v0.13.0 below, if not done yet.
 - **2026-12-24 (v0.13.0, built and signed, not yet installed or released):** four features, on branch
   `v0.13-borrowed-sadaqah` (design: `docs/superpowers/specs/2026-12-24-borrowed-and-sadaqah-design.md`,
   plan: `docs/superpowers/plans/2026-12-24-borrowed-sadaqah-updates-drive.md`). DB v6.
@@ -197,7 +203,7 @@
 
 ## Phase 2 — Smarter
 - [x] Dual‑SIM: choose which SIM sends reminders (Settings; needs READ_PHONE_STATE, asked only there)
-- [x] Pick borrower from contacts (system picker, no contacts permission)
+- [x] Pick borrower from contacts (system picker; contacts permission asked only on phones that block the picked contact)
 - [x] SMS sent/delivered status in reminder log (`SmsStatusReceiver`, shown in loan history)
 - [x] Auto‑categories (by type/text), learn from edits per counterparty (`category_rules`)
 - [x] Balance check: flag where SMS balances don't add up (`util/BalanceCheck.kt`)

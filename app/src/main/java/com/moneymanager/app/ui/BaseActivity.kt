@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.ContactsContract
@@ -27,6 +28,7 @@ abstract class BaseActivity : Activity() {
 
     private var langAtCreate = ""
     private var contactCallback: ((name: String, phone: String) -> Unit)? = null
+    private var contactUri: Uri? = null
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(Lang.wrap(newBase))
@@ -97,13 +99,18 @@ abstract class BaseActivity : Activity() {
         }
     }
 
-    // ---------- contact picker (no contacts permission needed) ----------
+    // ---------- contact picker ----------
+    // Android lets the app read just the contact that was picked, without the contacts permission. Some phones
+    // (seen on ColorOS / Android 8.1) block that read too: only then is READ_CONTACTS asked for, and the
+    // contact already picked is read again.
 
     fun pickContact(callback: (name: String, phone: String) -> Unit) {
         contactCallback = callback
+        contactUri = null
         try {
             startActivityForResult(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI), REQ_CONTACT)
         } catch (e: ActivityNotFoundException) {
+            contactCallback = null
             toast(getString(R.string.no_contacts_app))
         }
     }
@@ -113,18 +120,38 @@ abstract class BaseActivity : Activity() {
         if (requestCode != REQ_CONTACT) return
         val cb = contactCallback.also { contactCallback = null } ?: return
         val uri = data?.data ?: return
-        if (resultCode != RESULT_OK) return
-        try {
+        if (resultCode != RESULT_OK || readContact(uri, cb)) return
+        if (has(Manifest.permission.READ_CONTACTS)) {
+            toast(getString(R.string.contact_unreadable))
+        } else {
+            contactCallback = cb
+            contactUri = uri
+            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), REQ_CONTACT)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_CONTACT) return
+        val cb = contactCallback.also { contactCallback = null } ?: return
+        val uri = contactUri.also { contactUri = null } ?: return
+        if (!has(Manifest.permission.READ_CONTACTS)) toast(getString(R.string.need_contacts_permission))
+        else if (!readContact(uri, cb)) toast(getString(R.string.contact_unreadable))
+    }
+
+    /** False when the phone refused the read (an exception, no cursor or no row, depending on the phone). */
+    private fun readContact(uri: Uri, cb: (name: String, phone: String) -> Unit): Boolean {
+        val picked = try {
             contentResolver.query(
                 uri,
                 arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
                 null, null, null,
-            )?.use { c ->
-                if (c.moveToFirst()) cb(c.getString(0).orEmpty(), SmsParser.normalizePhone(c.getString(1).orEmpty()))
-            }
+            )?.use { c -> if (c.moveToFirst()) c.getString(0).orEmpty() to c.getString(1).orEmpty() else null }
         } catch (e: SecurityException) {
-            toast(getString(R.string.no_contacts_app))
-        }
+            null
+        } ?: return false
+        cb(picked.first, SmsParser.normalizePhone(picked.second))
+        return true
     }
 
     // ---------- shared actions ----------

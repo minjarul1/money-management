@@ -1,6 +1,6 @@
 # Privacy policy: Money Manager
 
-*Version 2, 24 December 2026. The app shows this policy on first run and asks you to agree to it
+*Version 3, 31 December 2026. The app shows this policy on first run and asks you to agree to it
 (Settings › Permissions & privacy policy shows it again).*
 
 Money Manager is a free, open-source app (MIT license) for personal use.
@@ -10,7 +10,8 @@ Money Manager is a free, open-source app (MIT license) for personal use.
 - Notifications from the bKash, CellFin, Nagad and Rocket apps, only if you turn on notification
   access. Other apps' notifications are ignored.
 - Your SIM list, only so you can choose which SIM sends reminders.
-- A contact, only when you pick one while adding a loan.
+- A contact, only when you pick one while adding a loan or sending an SMS. Some phones block even that
+  without the contacts permission; the app asks for it only then, and reads only the contact you pick.
 
 ## What it stores
 Transactions, accounts, loans (money you lent and money you borrowed), sadaqah records and reminder
